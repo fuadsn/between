@@ -1,0 +1,99 @@
+/* A chapter a page: the ticket open, each control reduced to its setting.
+   main.css imports this before its own rules, so html:root outranks them.
+   Chromium tests breakpoints against the sheet, not its margins. A4 and
+   Letter fall either side of 800px, so columns and type are set outright. */
+@page { margin: 15mm; }
+
+@media print {
+  html:root {
+    --frame: 100%;
+    --mast: 44px;
+    background: none;
+
+    nav, dialog, select, input, button:not(#pull, .text-link, #alternatives *),
+    .grip, .colophon a, .month-label svg, .clocks input:not(:checked) + label,
+    .lab-actions, #lab-hint, .subtext, .chapter-foot, .share-fallback, footer .brand,
+    .foldout:not([open]), #all-months summary, .opening:not([data-step="2"]) .possibilities,
+    body::before, .sheet::before, .sheet::after, .crease::after, .ledger::after,
+    .clocks label::before, .clocks label::after, .steps b::after, summary::after {
+      display: none;
+    }
+    *, ::before, ::after { outline: 0 !important; box-shadow: none !important; filter: none !important; }
+    .text-link, footer a { color: inherit; text-decoration: none; }
+    .introduction, .ink, .chart-legend, .histogram, .trace { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .ticket, .bench, .chart, .foldout, tr { break-inside: avoid; }
+
+    /* Record */
+    .opening {
+      --a: 1 !important;
+      --b: 1 !important;
+      --paper: 300px;
+      --gap: 104px;
+      --line-height: 118px;
+      --spread: 0px;
+      display: block;
+      min-height: 0;
+      margin: 0;
+      padding: 0;
+      background: none;
+    }
+    .colophon { position: absolute; top: 0; right: 0; width: auto; height: var(--mast); padding: 0; }
+    .composition {
+      display: grid;
+      grid: repeat(4, auto) 1fr / 1fr var(--paper);
+      gap: 0 10mm;
+      width: auto;
+      padding: 10mm 0 0;
+    }
+    .opening-copy { display: contents; }
+    .introduction, h1 { grid-column: 1 / -1; }
+    .introduction { margin-bottom: 7mm; }
+    h1 { font-size: 90pt; }
+    .lead { grid-row: 3; width: auto; margin: 8mm 0 0; font-size: 13pt; opacity: 1; }
+    .discovery { grid-row: 4; position: static; margin-top: 8mm; clip-path: none; }
+    .discovery strong { margin-bottom: 2mm; font-size: 23pt; }
+    .discovery span { max-width: none; font-size: 11pt; }
+    .opening[data-step="2"] #record-answer { all: unset; grid-row: 5; margin-top: 5mm; font-size: 10pt; }
+    .object-stage { grid-area: 3 / 2 / 6; margin: 9mm 0 0; padding: 0; }
+    .artifact { height: auto; transform: none; }
+    .ticket { position: static; border: 1px solid; }
+    .sheet, .crease { clip-path: none; }
+    .crease, .end { border-top: 1px dashed; }
+    .end { height: 49.5cqw; }
+
+    /* Data and lab */
+    .chapter { padding: 0; break-before: page; }
+    #data, #lab { background: none; }
+    .chapter .eyebrow { margin-bottom: 7mm; }
+    .chapter-head, .aside, .bench, .math { grid-template-columns: 1fr 1fr; gap: 9mm; }
+    .chapter-head { margin-bottom: 8mm; }
+    h2 { font-size: 42pt; }
+    .prose, .aside { font-size: 11pt; }
+    .calendar { flex-direction: row; padding: 4mm 0; }
+    .month-label { min-width: 0; }
+    #funnel { font-size: 9.5pt; text-align: right; }
+    .clocks { display: block; }
+    .clocks label { justify-content: flex-start; padding: 0; }
+    .chart { grid-template-columns: 1fr; gap: 7mm; margin: 7mm 0; }
+    .reading { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 7mm; padding: 0; }
+    #chart-rate { grid-row: 1 / 3; font-size: 60pt; }
+    .fraction { font-size: 14pt; }
+    #clock-note { margin-top: 1mm; font-size: 11pt; }
+    .plot { height: 47mm; }
+    .aside { padding: 6mm 0; }
+    .table-box { overflow: visible; }
+    #month-table :is(td, th) { padding-block: .25em; }
+    .bench { align-items: start; padding: 0 0 8mm; }
+    .editor h3, .math h3 { font-size: 20pt; }
+    .length-control { border: 0; }
+    .legend span { font-size: 9pt; }
+    .steps b { height: 46px; font-size: 18pt; background: none; }
+    .steps label[data-return] b { background: var(--blue); color: white; }
+    .ledger { padding: 6mm; border: 1px solid; mask: none; }
+    #verdict strong { font-size: 21pt; }
+    .ledger .different { border-left: 3px solid; }
+    #alternatives { grid-template-columns: repeat(4, 1fr); margin-block: 5mm; }
+    #alternatives [aria-pressed=true] { border-width: 2px; }
+    .math, footer { padding-block: 5mm; }
+  }
+}

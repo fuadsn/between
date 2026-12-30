@@ -1,0 +1,75 @@
+<section id="data" class="chapter" aria-labelledby="data-heading" tabindex="-1">
+  <div class="chapter-inner">
+    <p class="eyebrow"><span>01</span>The data</p>
+    <div class="chapter-head">
+      <h2 id="data-heading">Three clocks.<br><em>One record.</em></h2>
+      <div class="prose">
+        <p>Across 28 months, <strong>202,709</strong> notes read Helpful at both ends. Which clock reveals the <strong>34,385</strong> with a later status change?</p>
+        <p>Compare each clock with first Helpful. The first decision is the first status outside Needs More Ratings (NMR). The chart groups notes by the day they were written, in UTC.</p>
+      </div>
+    </div>
+    <div class="calendar">
+      <div class="date-control">
+        <button class="ring" id="prev-month" type="button" aria-label="Previous creation month"><svg aria-hidden="true" class="left"><use href="#arrow"/></svg></button>
+        <label class="month-label">
+          <span id="month-label">September 2024</span>
+          <svg viewBox="0 0 18 18" aria-hidden="true"><path d="m4 6 5 5 5-5"/></svg>
+          <select id="month" aria-label="Month written, UTC"></select>
+        </label>
+        <button class="ring" id="next-month" type="button" aria-label="Next creation month"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </div>
+      <p id="funnel"><b>79,412</b> written <span>→</span> <b>8,367</b> first rated Helpful <span>→</span> <b>6,345</b> also Helpful in the export</p>
+    </div>
+    <fieldset class="clocks">
+      <legend class="visually-hidden">Compare a timestamp with first Helpful</legend>
+      <input type="radio" name="clock" class="visually-hidden" id="clock-latest" value="latest">
+      <label for="clock-latest"><svg aria-hidden="true" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12"/><path d="M14 5v9l-5-3"/></svg>Latest non-NMR</label>
+      <input type="radio" name="clock" class="visually-hidden" id="clock-change" value="change" checked>
+      <label for="clock-change"><svg aria-hidden="true" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12"/><path d="M14 5v9l5.5-2"/></svg>Last change</label>
+      <input type="radio" name="clock" class="visually-hidden" id="clock-score" value="score">
+      <label for="clock-score"><svg aria-hidden="true" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12"/><path d="M14 5v9l-4 5"/></svg>Last score</label>
+    </fieldset>
+    <div class="chart">
+      <div class="reading" role="status" aria-atomic="true">
+        <strong id="chart-rate">21.0%</strong>
+        <p class="fraction"><span id="chart-current">1,332</span> of <span id="chart-total">6,345</span> <span id="clock-caption">changed later</span>.</p>
+        <p id="clock-note">The last switch came after the first Helpful. Under the published rules, those notes must have left Helpful and returned.</p>
+      </div>
+      <div class="figure">
+        <div class="chart-legend" aria-hidden="true">
+          <span>Later than first Helpful</span><span>Same time</span><small>1 mark = 1 note</small>
+        </div>
+        <div class="plot">
+          <div class="scale" aria-hidden="true"></div>
+          <canvas id="marks" aria-hidden="true"></canvas>
+          <input id="day" min="1" max="30" value="1" type="range" aria-label="Inspect creation day, UTC">
+        </div>
+        <div class="axis" aria-hidden="true"></div>
+        <div class="below-chart">
+          <span id="day-result" aria-hidden="true"></span>
+          <span class="utc">Date written · UTC</span>
+        </div>
+      </div>
+    </div>
+    <div class="aside">
+      <p><em>Look again.</em> Of notes first rated Helpful in the <button class="text-link" data-month="2024-09" type="button">September 2024</button> group, 75.8% also read Helpful in the export. For <button class="text-link" data-month="2024-12" type="button">December 2024</button> it was 75.4%. Almost a tie.</p>
+      <p>Among notes with both stamps, <b>21.0%</b> had a later change in the September group and <b>44.8%</b> in December, the highest of the 28 months. Overall it was 17.0%. Follow-up differs, and the counts can’t tell us why the rates differ.</p>
+    </div>
+    <details id="all-months" class="foldout">
+      <summary>Read all 28 months as a table</summary>
+      <div class="table-box" role="region" aria-label="Counts by creation month" tabindex="0">
+        <table id="month-table">
+          <caption>Creation months in UTC · 30 Dec 2026 export. The last column divides later changes by notes with both Helpful stamps.</caption>
+          <thead><tr><th scope="col">Written</th><th scope="col">All notes</th><th scope="col">First Helpful</th><th scope="col">Both Helpful</th><th scope="col">Later change</th><th scope="col">Share</th></tr></thead>
+          <tbody></tbody>
+          <tfoot></tfoot>
+        </table>
+      </div>
+    </details>
+    <div class="chapter-foot">
+      <button class="inline-link" type="button" data-share="data"><svg aria-hidden="true"><use href="#copy"/></svg><span aria-live="polite">Copy chart link</span></button>
+      <button class="inline-link" type="button" id="download"><svg aria-hidden="true"><use href="#download-icon"/></svg>Download counts</button>
+      <button class="inline-link" type="button" data-method aria-haspopup="dialog">Check the source <svg aria-hidden="true"><use href="#plus"/></svg></button>
+    </div>
+  </div>
+</section>

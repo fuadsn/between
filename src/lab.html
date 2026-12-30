@@ -1,0 +1,97 @@
+<section id="lab" class="chapter" aria-labelledby="lab-heading" tabindex="-1">
+  <div class="chapter-inner">
+    <p class="eyebrow"><span>02</span>History lab</p>
+    <div class="chapter-head">
+      <h2 id="lab-heading">How many<br><em>returns?</em></h2>
+      <div class="prose">
+        <p>Two invented histories can leave the same seven fields. Change a letter to see what the record remembers.</p>
+        <p>Each step is a scoring run. Both notes start in Needs More Ratings. Solid squares mark returns to Helpful. Steps show order, never time away.</p>
+      </div>
+    </div>
+    <div class="bench">
+      <div class="editor">
+        <div class="editor-heading">
+          <h3>Possible histories</h3>
+          <div class="length-control">
+            <button id="shorten" type="button" aria-label="Remove last step"><svg aria-hidden="true"><use href="#minus"/></svg></button>
+            <span id="step-count">5 steps</span>
+            <button id="lengthen" type="button" aria-label="Add a step"><svg aria-hidden="true"><use href="#plus"/></svg></button>
+          </div>
+        </div>
+        <div class="legend">
+          <span><b>H</b> Helpful</span>
+          <span><b>R</b> Needs More Ratings (NMR)</span>
+          <span><b>N</b> Not Helpful</span>
+        </div>
+        <div class="trace" id="trace-a">
+          <p>History A <span></span></p>
+          <div class="steps"></div>
+        </div>
+        <div class="trace" id="trace-b">
+          <p>History B <span></span></p>
+          <div class="steps"></div>
+        </div>
+        <button id="view-fields" type="button" aria-controls="fields">
+          <strong></strong><span>See fields <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></span>
+        </button>
+        <div class="lab-actions">
+          <button class="primary" type="button" id="try-control"><span>Try Not Helpful</span><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+          <button class="inline-link" type="button" id="reset">Reset</button>
+        </div>
+        <p id="lab-hint">Replace the R at step 2 in History B with an N.</p>
+      </div>
+      <div class="saved">
+        <div class="ledger">
+          <h3 id="saved-heading" tabindex="-1">Saved fields</h3>
+          <div id="verdict" role="status" aria-atomic="true">
+            <strong id="match-title"></strong>
+            <p id="match-detail"></p>
+          </div>
+          <dl id="fields"></dl>
+          <p>First and latest skip Needs More Ratings. A dash means there’s no entry.</p>
+        </div>
+      </div>
+    </div>
+    <details class="foldout" id="fits">
+      <summary>What else fits History A?</summary>
+      <p class="prose" id="fit-count"></p>
+      <p class="prose" id="fit-returns"></p>
+      <p class="subtext">We try every H, R and N sequence of this length. Choose a match to load it into History B.</p>
+      <div id="alternatives"></div>
+      <div id="pages">
+        <button type="button" id="previous-fits" class="ring" aria-label="Previous matches"><svg class="left" aria-hidden="true"><use href="#arrow"/></svg></button>
+        <span id="page-number" aria-live="polite"></span>
+        <button type="button" id="next-fits" class="ring" aria-label="Next matches"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </div>
+    </details>
+    <details class="foldout" id="growth">
+      <summary>What if we had 64 scoring runs?</summary>
+      <div class="math">
+        <div class="prose">
+          <h3>One more step, twice as many paths.</h3>
+          <p>Start with the five-step example. Both non-NMR fields say Helpful at step 1. The last status change is a return to Helpful at the final step.</p>
+          <p>The previous step must be R. Every step between the first H and that R can independently be H or R. An N would move the latest non-NMR timestamp.</p>
+          <p>That leaves <strong>2<sup>n − 3</sup></strong> histories for <em>n</em> steps. These are mathematical possibilities under the updater. Nothing here assigns odds to them.</p>
+        </div>
+        <div class="growth-plot">
+          <div class="scrub"><label for="runs">Scoring runs</label><strong id="run-count"></strong></div>
+          <input type="range" id="runs" min="3" max="64" value="5">
+          <p id="family-size"></p>
+          <p id="family-bound"></p>
+          <p class="distribution-title">Number of histories by return count</p>
+          <div class="histogram" aria-hidden="true"></div>
+          <label for="return-count" class="scrub">Inspect a return count <strong id="inspected"></strong></label>
+          <input type="range" id="return-count" aria-describedby="family-detail" min="1" max="2" value="1">
+          <p id="family-detail"></p>
+          <p class="example"><span>Example</span> <code id="witness"></code></p>
+        </div>
+      </div>
+    </details>
+    <div class="chapter-foot">
+      <button class="inline-link" type="button" data-share="lab"><svg aria-hidden="true"><use href="#copy"/></svg><span aria-live="polite">Copy comparison link</span></button>
+      <button class="inline-link" type="button" id="save-print"><svg aria-hidden="true"><use href="#download-icon"/></svg><span aria-live="polite">Save as PNG</span></button>
+      <a class="inline-link" href="https://github.com/fuadsn/between/blob/main/docs/updater.md">Python replay <svg aria-hidden="true"><use href="#external"/></svg></a>
+      <button class="inline-link" type="button" data-method="verify" aria-haspopup="dialog">Verify 29,523 histories <svg aria-hidden="true"><use href="#plus"/></svg></button>
+    </div>
+  </div>
+</section>

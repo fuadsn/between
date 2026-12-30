@@ -1,0 +1,103 @@
+.type-measure {
+  position: absolute; display: block; visibility: hidden; pointer-events: none;
+  top: 0; left: 0; font: 500 .75rem/1 var(--mono);
+}
+
+/* Give enlarged text its own row. Built-in page zoom already selects
+   responsive layouts, but text zoom and a minimum font size do not. */
+@media screen {
+  html[data-large] {
+    .mast {
+      height: auto; min-height: var(--mast); flex-wrap: wrap; gap: .5rem 1rem; padding-block: 12px;
+      background: var(--blush); box-shadow: 0 0 0 100vmax var(--blush); clip-path: inset(0 -100vmax);
+    }
+    .mast nav, footer nav { flex-wrap: wrap; gap: .25em 1.2em; }
+    .opening {
+      margin-top: 0; padding-top: 0; min-height: 0;
+      --spread: 0px; --paper: min(var(--frame) - 24px, 560px);
+      --gap: max(9rem, 220px);
+    }
+    .composition { display: flex; flex-direction: column; width: min(var(--frame), 100%); padding-top: 32px; }
+    .opening-copy { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; padding: 0; }
+    .opening .introduction { margin-bottom: 36px; }
+    .opening h1 {
+      font-size: min(136px, 19vw, calc(var(--frame) / (3.5 * var(--text-scale))));
+      line-height: 1; white-space: normal;
+    }
+    .opening .lead, .discovery { grid-area: 3 / 1; margin-top: 24px; }
+    .opening .lead { width: min(30em, 100%); min-height: 0; opacity: calc(1 - var(--a)); }
+    .discovery { position: static; }
+    .discovery span { max-width: none; }
+    .object-stage { margin: 48px auto 0; padding: 0; }
+    .artifact { transform: rotate(1deg); transform-origin: 50% 0; height: auto; }
+    .ticket { position: relative; }
+    .artifact:before { bottom: .4cqw; }
+    .reveal { font-size: 1rem; text-align: center; }
+    .clue strong { font-size: 1.5rem; }
+    .reveal .printing, .key, .sample span { font-size: .75rem; }
+    .sample { justify-content: center; }
+    .sample span { min-width: max(100px, 4.3em); }
+    .sample i { font-size: min(.8rem, 4cqw); width: max(26px, 1.3em); height: max(30px, 1.4em); }
+    .sheet { height: auto; padding-top: 4cqw; padding-bottom: 5cqw; }
+    .sheet .printed, .grip { font-size: min(.75rem, 3.9cqw); letter-spacing: 0; }
+    .sheet .printed { gap: .5em; }
+    .grip { margin-top: 4cqw; line-height: 1.3; }
+    .opening .colophon { flex-wrap: wrap; padding-top: 48px; }
+    .chapter-head, .aside, .chart { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    h2 { font-size: min(5rem, 12vw); overflow-wrap: anywhere; }
+    .reading { display: block; }
+    .calendar { flex-direction: column; }
+    .date-control { width: min(100%, 24rem); justify-content: space-between; }
+    .date-control button { flex: none; }
+    .month-label { min-width: 0; text-align: center; }
+    #funnel { text-align: center; }
+    .figure { --scale-width: 52px; }
+    .axis span:not(:nth-child(5n),:first-child,.selected), .axis .adjacent { visibility: hidden; }
+    .axis span:first-child { justify-content: flex-start; }
+    .axis span:last-child { justify-content: flex-end; }
+    .below-chart { flex-wrap: wrap; }
+    #month-table { min-width: max-content; }
+    #month-table :is(td, th) { padding: .7em .5em; letter-spacing: 0; font-size: .875rem; }
+    #month-table tbody th, #month-table td { white-space: nowrap; }
+    #month-table caption { max-width: min(var(--frame), 1180px); position: sticky; left: 0; }
+    #lab, footer { overflow-wrap: break-word; }
+    .chapter-head .prose, .editor, .saved, .growth-plot { max-width: none; }
+    /* A minimum font size can leave rem unchanged. Keep a pixel floor, too. */
+    .bench, .math { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(520px, 27rem)), 1fr)); gap: 40px; }
+    .trace p, .lab-actions, footer { flex-wrap: wrap; }
+    .trace p, .foldout > summary { gap: 4px .75em; }
+    .legend :is(span, b) { flex: none; max-width: 100%; }
+    .steps {
+      gap: 14px 6px;
+      grid-template-columns: repeat(auto-fill, minmax(max(44px, 1.6rem, 100% / var(--n) - 6px), 1fr));
+    }
+    .steps b { height: auto; min-height: 60px; padding-block: .2em; }
+    .ledger .different { display: flex; }
+    #alternatives { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(200px, 9rem)), 1fr)); }
+    #pages { gap: 12px; text-align: center; }
+    .chapter-foot { row-gap: 8px; }
+    .chapter-foot .inline-link { text-align: left; }
+    #method { width: min(38.75rem, 100% - 24px); }
+    #method h3 { font-size: min(30px, 8.8vw); }
+    #method :is(button, summary, a, h3) { scroll-margin-top: 7rem; }
+    #checks :is(button, label) { line-height: 1.4; }
+  }
+}
+@media screen and (max-width: 475px) {
+  html[data-large] {
+    .opening { --gap: max(12rem, 316px); }
+    .sample { display: grid; grid-template-columns: repeat(5, auto); }
+    .sample span { grid-column: 1 / -1; }
+    .date-control { gap: 4px; }
+  }
+}
+@media screen and (max-width: 760px) {
+  html[data-large] {
+    .clocks { grid-template-columns: 1fr; }
+    .clocks label { flex-direction: row; justify-content: flex-start; padding: 12px 5px; }
+    .clocks label:before, .clocks label:after { display: none; }
+    #chart-rate { font-size: min(4rem, 14vw); }
+    .axis span:not(.selected) { visibility: hidden; }
+    .aside button { white-space: normal; text-align: left; }
+  }
+}

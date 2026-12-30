@@ -1,0 +1,31 @@
+<dialog id="method" aria-labelledby="method-heading">
+  <header>
+    <h2 id="method-heading">Method</h2>
+    <button type="button" id="close-method" aria-label="Close method" class="ring" autofocus><svg aria-hidden="true" class="close-icon"><use href="#plus"/></svg></button>
+  </header>
+  <div class="method-body">
+    <div class="prose">
+      <h3>One file, two endpoints</h3>
+      <p>Both stamps come from X’s <a href="https://x.com/i/communitynotes/download-data">30 December 2026 export</a>. “First decision” means the first status other than Needs More Ratings (NMR). The lower stamp shows the last recorded status, which can predate the export by months.</p>
+      <p>We grouped 3,701,126 distinct notes by creation month in UTC. Of 79,412 written in September 2024, 8,367 had Helpful as their first decision. Of those, 6,345 also read Helpful in the file and 2,022 read NMR. The stamps represent a group.</p>
+      <h3>What proves a return?</h3>
+      <p>In <strong>1,332 of the 6,345</strong>, <code>timestampMillisOfMostRecentStatusChange</code> is later than <code>timestampMillisOfFirstNonNMRStatus</code>. Both endpoints say Helpful.</p>
+      <p><a href="https://github.com/twitter/communitynotes/blob/2fd4b7f37488c465577aada358382dd04d79fcbd/scoring/src/scoring/note_status_history.py#L104-L124">X’s published updater</a> advances the change time only on a switch. A later switch ending in Helpful implies an earlier departure. We detected no later change for the other 5,013.</p>
+      <p>The 21.0% return figure covers only notes with both stamps. Add the 2,022 that last read NMR to the 1,332 inferred returns: at least 3,354 of the 8,367 first rated Helpful (40.1%) left Helpful at some point.</p>
+      <p>Scoring can happen without a switch. Across all 28 months we matched the same 202,709 notes in <a href="https://github.com/fuadsn/between/blob/main/docs/clocks.md#one-day-apart">two consecutive exports</a>. On 100 notes the last score advanced while the other six fields stayed the same.</p>
+      <p>The first and latest non-NMR labels <em>and times</em> also match. The <a href="https://github.com/twitter/communitynotes/blob/2fd4b7f37488c465577aada358382dd04d79fcbd/scoring/src/scoring/note_status_history.py#L193-L204">latest pair</a> skips NMR and changes on a flip between Helpful and Not Helpful. With complete updates and distinct, increasing times, the detour was through NMR.</p>
+      <p>The update rules for these fields stayed the same across <a href="https://github.com/fuadsn/between/blob/main/docs/revisions.md">210 public commits</a>. X <a href="https://github.com/twitter/communitynotes/blob/2fd4b7f37488c465577aada358382dd04d79fcbd/README.md#how-to-contribute-to-this-repo">develops the scorer internally</a>, so we cannot verify every historical run. <a href="https://github.com/fuadsn/between/blob/main/docs/boundaries.md">Ties or skipped writes</a> can obscure the route. Neither the fold nor the recorded gap measures time away. The file supplies no exact return count, cause or audience.</p>
+      <h3 id="checks-heading">Check the evidence</h3>
+      <p>The history lab supplies invented final statuses to a model of how they’re saved. Its five-step example ends on a return. Every real record with both stamps was scored again after its last change. <a href="#lab/HHHRHH/HRHRHH" id="extra-score">Add that extra score</a> to both examples and they still match.</p>
+      <p>We ran X’s Python function on invented, unlocked notes starting in NMR. The browser checks the model against those results. We supply each status directly, so this tests how it is saved, without predicting how people would rate a note.</p>
+    </div>
+    <div id="checks"></div>
+    <div class="prose">
+      <h3>Reproduce the work</h3>
+      <p>X’s code dates last-change tracking to 2 July 2024. We included 28 complete creation months after July and before the partial December 2026 release. Later cohorts have less follow-up. Scoring rules also changed over time.</p>
+      <p><a href="https://github.com/fuadsn/between/blob/main/docs/data.md">Archive and aggregation</a> · <a href="https://github.com/fuadsn/between/blob/main/docs/sql.md">Run the SQL query</a> · <a href="https://github.com/fuadsn/between/blob/main/docs/invariants.md">Proof and limits</a> · <a href="https://github.com/fuadsn/between/blob/main/docs/updater.md">Python replay</a> · <a href="https://github.com/twitter/communitynotes/blob/2fd4b7f37488c465577aada358382dd04d79fcbd/documentation/under-the-hood/download-data.md#note-status-history">X’s data dictionary</a></p>
+      <p>Between is an independent project by <a href="https://github.com/fuadsn">Fuad</a>. This page works offline. It contains aggregate counts and invented sequences. Files you choose stay on your device.</p>
+    </div>
+    <details class="foldout"><summary>Credits and licenses</summary><pre>{{licenses}}</pre></details>
+  </div>
+</dialog>

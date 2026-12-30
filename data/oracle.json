@@ -1,0 +1,92 @@
+{
+  "revision": "2fd4b7f37488c465577aada358382dd04d79fcbd",
+  "sourceSha256": {
+    "note_status_history.py": "68042b149ee42a797f9ca98cec6dff115d132fd0370662b99867298686a68c2b",
+    "constants.py": "f931f721d88ae9bacd5b421ed63bcc28a86b18d99fc5cdb992a45a91638b5dd1"
+  },
+  "sha256ByLength": {
+    "1": "e991fd5f4c0f5e6073a33fc3b2d8e46e42ac3f04f8518e8b27ac6feccde1a89a",
+    "2": "674f284ad03ebeabeedf79f688a37cee14ca0e685e339dd01373fc2d72d7cbc1",
+    "3": "052d9afd5d41c0323540a6bb5fcc4e3dc04a42699d0708126725240cfde205c2",
+    "4": "e27b08074530668bbdddcf23bb8c81b30e9d8c64381488df8f8ca1c626b59a15",
+    "5": "71db57721ccddaaca6a7926eb9c5a502773e3aac650db5e8d3dcebc458770a86",
+    "6": "8bdcd290659b898e424582acfdd2ae2c64b2f5b645e27bdcaa4ca39ada7e7881",
+    "7": "bf93a591d4cf5908d340801a50acbddd3865d282c7b59963d6907670d98639c8",
+    "8": "ee1d1480d24716e607ffde0717d5d9250c3c7c44d3e6ad5c4804863a16d44fe9",
+    "9": "484085602f81783d2bb81f73e2d501df35fbeeabcc20d354829013bd7433841e"
+  },
+  "examples": {
+    "HHH": {
+      "first": "H",
+      "firstAt": 1,
+      "latest": "H",
+      "latestAt": 1,
+      "current": "H",
+      "currentAt": 3,
+      "changedAt": 1
+    },
+    "HRH": {
+      "first": "H",
+      "firstAt": 1,
+      "latest": "H",
+      "latestAt": 1,
+      "current": "H",
+      "currentAt": 3,
+      "changedAt": 3
+    },
+    "HNH": {
+      "first": "H",
+      "firstAt": 1,
+      "latest": "H",
+      "latestAt": 3,
+      "current": "H",
+      "currentAt": 3,
+      "changedAt": 3
+    },
+    "HHHRH": {
+      "first": "H",
+      "firstAt": 1,
+      "latest": "H",
+      "latestAt": 1,
+      "current": "H",
+      "currentAt": 5,
+      "changedAt": 5
+    },
+    "HRHRH": {
+      "first": "H",
+      "firstAt": 1,
+      "latest": "H",
+      "latestAt": 1,
+      "current": "H",
+      "currentAt": 5,
+      "changedAt": 5
+    },
+    "HNHRH": {
+      "first": "H",
+      "firstAt": 1,
+      "latest": "H",
+      "latestAt": 3,
+      "current": "H",
+      "currentAt": 5,
+      "changedAt": 5
+    },
+    "HHHRHH": {
+      "first": "H",
+      "firstAt": 1,
+      "latest": "H",
+      "latestAt": 1,
+      "current": "H",
+      "currentAt": 6,
+      "changedAt": 5
+    },
+    "HRHRHH": {
+      "first": "H",
+      "firstAt": 1,
+      "latest": "H",
+      "latestAt": 1,
+      "current": "H",
+      "currentAt": 6,
+      "changedAt": 5
+    }
+  }
+}

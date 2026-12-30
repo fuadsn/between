@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Reader cards: two reading formats</title>
+<style>
+@page{size:portrait;margin:10mm}
+*{box-sizing:border-box;margin:0}
+:root{color-scheme:light}
+body{font:9.5pt/1.35 Arial,Helvetica,sans-serif;color:#000;background:#fff}
+.sheet{width:188mm;max-width:100%;margin:0 auto}
+h1{font-size:15pt}h2{font-size:10.5pt;margin:2.5mm 0 .8mm}
+ol,ul{padding-left:5mm}q{font-style:italic}
+table{border-collapse:collapse;width:100%}th{text-align:left}
+.log{margin-top:1.5mm}.log th,.log td{border:.2mm solid #777;padding:0 1.5mm;height:5.6mm;font-size:8.5pt}
+/* Reader-facing type: one size, weight and colour for both formats and all rows. */
+.pair{display:flex;flex-wrap:wrap;justify-content:space-evenly}
+.trim{font-size:7.5pt;height:5mm}
+.card,.row{border:.2mm solid #888;font-size:13pt;line-height:6mm}
+.card{width:84mm}
+.p{position:relative;padding:4mm 5mm 0;height:46mm}
+.p:first-child{height:30mm}
+.p b{display:block;margin-bottom:1.5mm}
+dl{display:grid;grid-template-columns:44mm 1fr;row-gap:1mm}dd.t{padding-left:1em}
+.p p{margin-top:2mm}
+.tab{height:10mm;padding-top:2mm}
+.c::before,.c::after{content:"";position:absolute;top:-.1mm;width:4mm;border-top:.3mm dashed #000}
+.c::before{left:-5mm}.c::after{right:-5mm}
+.row{margin:0 auto 3mm;padding:3mm 5mm;height:20mm;width:176mm}
+.row table{table-layout:fixed}.row th{font-weight:400}.row :is(th,td){padding:0}
+.half{height:122mm;padding-top:2mm}.half+.half{border-top:.3mm dashed #000;padding-top:6mm}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:8mm}
+.line{display:flex;justify-content:space-between;border-bottom:.2mm solid #777;height:9.5mm;align-items:end}
+.write{border-bottom:.2mm solid #777;height:9mm}
+@media screen{.sheet{padding:8mm 0;border-bottom:1px solid #bbb}body{padding:0 12px}}
+@media screen and (max-width:720px){.card,.row,.pair>div{max-width:100%}.row{height:auto;overflow-x:auto}.c::before,.c::after{display:none}.row table{min-width:120mm}.pair{gap:6mm}.cols{grid-template-columns:1fr}.half{height:auto}.log{display:block;overflow-x:auto}}
+@media print{.sheet{break-after:page}.sheet:last-child{break-after:auto}}
+</style>
+
+<section class="sheet">
+<h1>Reader cards: researcher sheet</h1>
+<p><strong>Proposed screen. No sessions run or reader data collected.</strong> Keep this sheet away from readers. The full protocol, scoring key and decision rule stay in <a href="reader-test.md">reader-test.md</a>.</p>
+<h2>Print</h2>
+<p>A4 or US Letter, portrait, 100% scale, single-sided, browser headers and footers off. Sheets 2–3: six copies on the same opaque white card (about 160–200 gsm). Sheet 4: 12 copies on plain paper. This sheet: once.</p>
+<h2>Fold (sheet 2)</h2>
+<ol>
+<li>Score straight across at the three pairs of dashed ticks. Then cut on the outlines.</li>
+<li>Lowest score: fold the small tab behind. Middle score: crease behind, then flatten.</li>
+<li>Top score: fold the whole flap up over the print. Press flat under a book.</li>
+<li>Check: only First and Current show, with Open below. Pull Open down for the next part, with Continue below it. Pull Continue down for the rest. If print shows through, use heavier card. Refold before every session.</li>
+</ol>
+<h2>Pack</h2>
+<p>Cut sheet 3. Fill 12 envelopes, three per order: Fold A → Table B; Table B → Fold A; Fold B → Table A; Table A → Fold B. Shuffle. Keep one set of the four row slips face down; reuse it. Discard trimmings with format names.</p>
+<h2>Run: five minutes per reader</h2>
+<ol>
+<li>Agree access needs. Ask: <q>May I time your answers and keep anonymous written responses for this design decision? You can skip questions or stop anytime. No recording.</q> Call the cards <q>two reading formats</q>.</li>
+<li>Read once: <q>H means Helpful. R means Needs More Ratings. First and latest refer to scores outside R. Current includes repeats. Change records the last switch of status. Each row describes a separate invented note. Times are same-day UTC.</q></li>
+<li>Flip a coin: row 1 or row 2 first. Give the first card for 20 seconds, then remove it.</li>
+<li>Use the two rows with the card’s letter, one at a time. Before revealing each, ask: <q>Since first H, must it have returned? If yes, how many times, when did it leave and how long was it away?</q> Start timing at reveal. Tick answers given within ten seconds. Then, untimed: <q>Which fields tell you?</q></li>
+<li>After both rows: <q>What, if anything, do we know about which sequence actually happened on the example card?</q> Write the exact words. Give no feedback.</li>
+<li>Repeat with the second card and its rows, flipping a fresh coin for order. Debrief after both rounds.</li>
+</ol>
+<p><strong>Access:</strong> enlarge sheets 2–3 by the same amount, or offer high contrast, keyboard or spoken reveal, or linear text. For sequential delivery, start timing once the complete row is available. Log extra time below.</p>
+<h2>Assignment log: withhold from the scorer</h2>
+<p>Give each round its own random code. Cut the answer sheets in half and shuffle them before scoring.</p>
+<table class="log">
+<tr><th>Reader<th>Order<th>First rows<th>Consent<th>Round 1 code<th>Round 2 code<th style="width:32%">Access or extra time
+<tr><td>1<td><td><td><td><td><td>
+<tr><td>2<td><td><td><td><td><td>
+<tr><td>3<td><td><td><td><td><td>
+<tr><td>4<td><td><td><td><td><td>
+<tr><td>5<td><td><td><td><td><td>
+<tr><td>6<td><td><td><td><td><td>
+<tr><td>7<td><td><td><td><td><td>
+<tr><td>8<td><td><td><td><td><td>
+<tr><td>9<td><td><td><td><td><td>
+<tr><td>10<td><td><td><td><td><td>
+<tr><td>11<td><td><td><td><td><td>
+<tr><td>12<td><td><td><td><td><td>
+</table>
+</section>
+
+<section class="sheet pair" aria-label="Fold cards">
+<div><p class="trim">Fold A</p><div class="card">
+<div class="p"><b>Example A</b><dl><dt>First<dd>H 08:00<dt>Current<dd>H 08:40</dl></div>
+<div class="p"><dl><dt>Latest<dd>H 08:00<dt>Change<dd class="t">08:40<dt>Later than first?<dd>Yes</dl><p>A later switch ending in H requires at least one return.</p></div>
+<div class="p"><p>Possible histories: HHHRH or HRHRH. Both save these fields. Exact count, departure and time away remain unknown.</p></div>
+<div class="p c"></div><div class="p c">Continue ↓</div><div class="p c tab">Open ↓</div>
+</div></div>
+<div><p class="trim">Fold B</p><div class="card">
+<div class="p"><b>Example B</b><dl><dt>First<dd>H 14:00<dt>Current<dd>H 14:40</dl></div>
+<div class="p"><dl><dt>Latest<dd>H 14:00<dt>Change<dd class="t">14:40<dt>Later than first?<dd>Yes</dl><p>A later switch ending in H requires at least one return.</p></div>
+<div class="p"><p>Possible histories: HHHRH or HRHRH. Both save these fields. Exact count, departure and time away remain unknown.</p></div>
+<div class="p c"></div><div class="p c">Continue ↓</div><div class="p c tab">Open ↓</div>
+</div></div>
+</section>
+
+<section class="sheet" aria-label="Table cards and fresh rows">
+<div class="pair">
+<div><p class="trim">Table A</p><div class="card">
+<div class="p"><b>Example A</b><dl><dt>First<dd>H 08:00<dt>Current<dd>H 08:40</dl></div>
+<div class="p"><dl><dt>Latest<dd>H 08:00<dt>Change<dd class="t">08:40<dt>Later than first?<dd>Yes</dl><p>A later switch ending in H requires at least one return.</p></div>
+<div class="p"><p>Possible histories: HHHRH or HRHRH. Both save these fields. Exact count, departure and time away remain unknown.</p></div>
+</div></div>
+<div><p class="trim">Table B</p><div class="card">
+<div class="p"><b>Example B</b><dl><dt>First<dd>H 14:00<dt>Current<dd>H 14:40</dl></div>
+<div class="p"><dl><dt>Latest<dd>H 14:00<dt>Change<dd class="t">14:40<dt>Later than first?<dd>Yes</dl><p>A later switch ending in H requires at least one return.</p></div>
+<div class="p"><p>Possible histories: HHHRH or HRHRH. Both save these fields. Exact count, departure and time away remain unknown.</p></div>
+</div></div>
+</div>
+<p class="trim" style="margin:3mm 6mm 0">Fresh rows: cut apart, show one at a time</p>
+<div class="row"><table><tr><th>ID<th>First<th>Current<th>Latest<th>Change<tr><td>A1<td>H 09:10<td>H 09:55<td>H 09:10<td>09:40</table></div>
+<div class="row"><table><tr><th>ID<th>First<th>Current<th>Latest<th>Change<tr><td>A2<td>H 10:10<td>H 10:55<td>H 10:10<td>10:10</table></div>
+<div class="row"><table><tr><th>ID<th>First<th>Current<th>Latest<th>Change<tr><td>B1<td>H 15:10<td>H 15:55<td>H 15:10<td>15:10</table></div>
+<div class="row"><table><tr><th>ID<th>First<th>Current<th>Latest<th>Change<tr><td>B2<td>H 16:10<td>H 16:55<td>H 16:10<td>16:40</table></div>
+</section>
+
+<section class="sheet" aria-label="Answer sheet, one half per round">
+<div class="half"><h2>Answers &nbsp; Code: ____________</h2><div class="cols">
+<div><p class="line"><span>ID: ☐ A1 &nbsp; ☐ B1</span><span>Seconds: ________</span></p><p class="line">Must have returned?<span>☐ ≤10 s</span></p><p class="line">How many times?<span>☐ ≤10 s</span></p><p class="line">When did it leave?<span>☐ ≤10 s</span></p><p class="line">How long away?<span>☐ ≤10 s</span></p><p class="line">Which fields tell you?</p><p class="write"></p><p class="line">Scorer:</p></div>
+<div><p class="line"><span>ID: ☐ A2 &nbsp; ☐ B2</span><span>Seconds: ________</span></p><p class="line">Must have returned?<span>☐ ≤10 s</span></p><p class="line">How many times?<span>☐ ≤10 s</span></p><p class="line">When did it leave?<span>☐ ≤10 s</span></p><p class="line">How long away?<span>☐ ≤10 s</span></p><p class="line">Which fields tell you?</p><p class="write"></p><p class="line">Scorer:</p></div>
+</div><p class="line">What, if anything, do we know about which sequence actually happened on the example card?</p><p class="write"></p><p class="write"></p></div>
+<div class="half"><h2>Answers &nbsp; Code: ____________</h2><div class="cols">
+<div><p class="line"><span>ID: ☐ A1 &nbsp; ☐ B1</span><span>Seconds: ________</span></p><p class="line">Must have returned?<span>☐ ≤10 s</span></p><p class="line">How many times?<span>☐ ≤10 s</span></p><p class="line">When did it leave?<span>☐ ≤10 s</span></p><p class="line">How long away?<span>☐ ≤10 s</span></p><p class="line">Which fields tell you?</p><p class="write"></p><p class="line">Scorer:</p></div>
+<div><p class="line"><span>ID: ☐ A2 &nbsp; ☐ B2</span><span>Seconds: ________</span></p><p class="line">Must have returned?<span>☐ ≤10 s</span></p><p class="line">How many times?<span>☐ ≤10 s</span></p><p class="line">When did it leave?<span>☐ ≤10 s</span></p><p class="line">How long away?<span>☐ ≤10 s</span></p><p class="line">Which fields tell you?</p><p class="write"></p><p class="line">Scorer:</p></div>
+</div><p class="line">What, if anything, do we know about which sequence actually happened on the example card?</p><p class="write"></p><p class="write"></p></div>
+</section>
+</html>

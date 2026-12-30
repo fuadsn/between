@@ -1,0 +1,16 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+__pycache__/
+*.py[cod]
+.venv/
+.cache/
+.DS_Store
+.env*
+*.zip
+*.tsv
+*.csv
+*.log
+*.mp4
+*.webm
