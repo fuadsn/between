@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { openAsBlob } from "node:fs";
 import test from "node:test";
-import { recount, tallySeptember } from "../src/archive.js";
+import { ChecksumError, recount, tallySeptember } from "../src/archive.js";
 
 const start = Date.UTC(2024, 8, 1);
 const end = Date.UTC(2024, 9, 1);
@@ -60,25 +60,33 @@ test("inclusive gap limits and both parts of the latest pair", () => {
 
 const failure = { message: "Could not verify the complete 2026-12-30 status history ZIP." };
 
-test("rejects non-Blobs and wrong sizes before hashing without leaking input", async (t) => {
+test("rejects invalid inputs and wrong sizes before hashing without leaking input", async (t) => {
   const digest = t.mock.method(crypto.subtle, "digest", () => assert.fail());
-  for (const file of [null, { size: 199_779_189 }, new File(["private"], "private.zip")]) {
+  for (const file of [null, { size: 199_779_189 }, new ArrayBuffer(57), new File(["private"], "private.zip")]) {
     await assert.rejects(recount(file), failure);
   }
   assert.equal(digest.mock.callCount(), 0);
 });
 
-test("same-size wrong digest never reaches the stream", async (t) => {
+test("a wrong digest gives a specific error before decompression", async (t) => {
   // Simulate the expected size without allocating a 200 MB fixture.
   t.mock.getter(Blob.prototype, "size", () => 199_779_189);
   const digest = t.mock.method(crypto.subtle, "digest");
-  const stream = t.mock.method(Blob.prototype, "stream", () => assert.fail());
+  const inflate = t.mock.method(globalThis, "DecompressionStream");
   const progress = [];
-  await assert.rejects(recount(new Blob(["private"]), (n) => progress.push(n)), failure);
+  await assert.rejects(recount(new Blob(["private"]), (n) => progress.push(n)), ChecksumError);
   assert.deepEqual(progress, [0]);
   assert.equal(digest.mock.callCount(), 1);
   assert.equal(digest.mock.calls[0].arguments[0], "SHA-256");
-  assert.equal(stream.mock.callCount(), 0);
+  assert.equal(inflate.mock.callCount(), 0);
+});
+
+test("the caller cannot modify a transferred ZIP after verification begins", async (t) => {
+  const bytes = new ArrayBuffer(199_779_189);
+  t.mock.method(crypto.subtle, "digest", async () => new ArrayBuffer(32));
+  const seen = [];
+  await assert.rejects(recount(bytes, () => seen.push(bytes.byteLength)), ChecksumError);
+  assert.deepEqual(seen, [0]);
 });
 
 test("full pinned ZIP matches the published September aggregates", {

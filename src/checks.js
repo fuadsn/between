@@ -31,7 +31,7 @@ export function bindChecks(container) {
       <summary>Recount the original ZIP</summary>
       <p>Use X’s full status history ZIP from 30 December 2026. Only notes created in September 2024 (UTC) are tallied. The file stays on this device.</p>
       <p><strong>Memory warning:</strong> the 200 MB ZIP needs several hundred MB of free memory to verify. Leave ample room or the tab may close.</p>
-      <p><a target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Original ZIP on X</a> (link may expire)</p>
+      <p><a target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Original ZIP on X</a> (link may expire 6 January 2027). A saved copy works offline.</p>
       <p>Expected: <span></span> bytes · SHA-256<code></code></p>
       <div class="zip-actions">
         <label>Choose ZIP<input type="file" accept=".zip,application/zip"></label>
@@ -131,24 +131,30 @@ export function bindChecks(container) {
       url = URL.createObjectURL(new Blob([ARCHIVE_WORKER], { type: "text/javascript" }));
       const task = new Worker(url);
       worker = task;
-      task.onerror = task.onmessageerror = () => {
+      reader = new FileReader();
+      reader.onerror = task.onerror = task.onmessageerror = () => {
         if (worker === task) stop(failure);
       };
       task.onmessage = ({ data }) => {
         if (worker !== task) return;
-        if (data.readFile) {
-          reader = new FileReader();
-          reader.onerror = () => stop(failure);
-          reader.onload = ({ target }) => task.postMessage(target.result, [target.result]);
-          reader.readAsArrayBuffer(file);
-          return;
-        }
         if (data.counts) return stop(comparison(data.counts));
+        if (data.error === "checksum") return stop("The ZIP’s SHA-256 does not match. Choose the original 30 December 2026 file.");
         if (data.error || !Number.isFinite(data.progress)) return stop(failure);
         progress.value = data.progress;
         if (data.progress > 0) status.textContent = `Reading archive and counting September notes… ${Math.round(data.progress * 100)}%`;
       };
-      task.postMessage(file);
+      // A blob: worker on a file: page can't read a File in WebKit. Read it
+      // asynchronously in the document, then move the buffer to the worker.
+      reader.onload = ({ target }) => {
+        if (worker !== task) return;
+        reader = null;
+        try {
+          task.postMessage(target.result, [target.result]);
+        } catch {
+          stop(failure);
+        }
+      };
+      reader.readAsArrayBuffer(file);
     } catch {
       stop(failure);
     }

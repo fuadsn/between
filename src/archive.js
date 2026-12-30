@@ -23,6 +23,8 @@ const START = Date.UTC(2024, 8, 1);
 const END = Date.UTC(2024, 9, 1);
 const HELPFUL = "CURRENTLY_RATED_HELPFUL";
 
+export class ChecksumError extends Error {}
+
 /** Accumulate one data line in the pinned column order, counting all rows. */
 export function tallySeptember(counts, line) {
   counts.rows++;
@@ -52,8 +54,7 @@ async function digest(buffer) {
 
 function compressedStream(source) {
   const end = OFFSET + COMPRESSED;
-  if (source instanceof Blob) return source.slice(OFFSET, end).stream();
-  // Bound each inflate input when reading from a transferred buffer.
+  // Bound each inflate input without copying or reopening the ZIP.
   let offset = OFFSET;
   return new ReadableStream({
     pull(controller) {
@@ -111,30 +112,30 @@ async function scan(source, sha256, onProgress) {
 
 /**
  * Verify the complete 2026-12-30 export before streaming its September recount.
- * @param {Blob} file Original ZIP, not the extracted TSV.
+ * @param {Blob|ArrayBuffer} file Original ZIP. Passing a buffer transfers ownership.
  * @param {(fraction: number) => void} onProgress Synchronous progress callback.
- * @param {() => Promise<ArrayBuffer>} [readFallback] Document read for workers without Blob access.
  */
-export async function recount(file, onProgress = () => {}, readFallback) {
+export async function recount(file, onProgress = () => {}) {
   try {
-    // Ignore File subclass overrides and scan only the source we hashed.
-    const blob = Blob.prototype.slice.call(file);
-    if (blob.size !== SIZE) throw new Error();
+    // Own the bytes through hashing and inflation, including across callbacks.
+    let bytes;
+    if (file instanceof ArrayBuffer) {
+      if (file.byteLength !== SIZE) throw new Error();
+      bytes = structuredClone(file, { transfer: [file] });
+    } else {
+      const blob = Blob.prototype.slice.call(file);
+      if (blob.size !== SIZE) throw new Error();
+      bytes = await blob.arrayBuffer();
+    }
     onProgress(0);
-    let transferred;
-    const bytes = blob.arrayBuffer().catch(async error => {
-      if (error.name !== "NotReadableError" || !readFallback) throw error;
-      transferred = await readFallback();
-      if (!(transferred instanceof ArrayBuffer) || transferred.byteLength !== SIZE) throw new Error();
-      return transferred;
-    });
-    const sha256 = await digest(await bytes);
-    if (sha256 !== SHA256) throw new Error();
+    const sha256 = await digest(bytes);
+    if (sha256 !== SHA256) throw new ChecksumError("The ZIP’s SHA-256 does not match.");
     onProgress(0.04);
-    const counts = await scan(transferred ?? blob, sha256, onProgress);
+    const counts = await scan(bytes, sha256, onProgress);
     onProgress(1);
     return counts;
-  } catch {
+  } catch (error) {
+    if (error instanceof ChecksumError) throw error;
     throw new Error("Could not verify the complete 2026-12-30 status history ZIP.");
   }
 }

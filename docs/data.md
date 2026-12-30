@@ -1,6 +1,8 @@
 # Rebuild the creation cohorts
 
-Use Python 3.11+ (standard library) and a local copy of X’s [30 December 2026 status history ZIP](https://ton.twimg.com/birdwatch-public-data/2026/12/30/noteStatusHistory/noteStatusHistory-00000.zip). Keep it outside the repository. The dated link may expire in early January 2027. A later release captures many of the same notes again and can include additional scores.
+Use Python 3.11+ (standard library) and a local copy of X’s [30 December 2026 status history ZIP](https://ton.twimg.com/birdwatch-public-data/2026/12/30/noteStatusHistory/noteStatusHistory-00000.zip). Keep it outside the repository.
+
+On 30 December, X’s `x-ton-expires` response header indicated **6 January 2027 at 06:42 UTC** for this file and **5 January at 06:52 UTC** for the [previous day’s capture](clocks.md#one-day-apart). Availability can change. After expiry an exact recount requires a retained copy with the same digest. Without one, [run the SQL on synthetic data](sql.md#without-the-zip) or [compare a newer snapshot](#compare-a-later-release-not-an-exact-rebuild).
 
 From the project root:
 

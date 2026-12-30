@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { mkdir, rm, truncate, writeFile } from "node:fs/promises";
 import { test as base, expect } from "@playwright/test";
 
 const index = new URL("../dist/index.html", import.meta.url).href;
@@ -6,7 +7,11 @@ const { sha256ByLength } = JSON.parse(readFileSync(new URL("../data/oracle.json"
 
 const test = base.extend({
   method: async ({ context, page }, use) => {
-    const network = [];
+    const network = [], errors = [];
+    page.on("console", message => {
+      if (message.type() === "error") errors.push(message.text());
+    });
+    page.on("pageerror", error => errors.push(error.message));
     context.on("request", request => {
       if (/^https?:/i.test(request.url())) network.push(request.resourceType());
     });
@@ -17,6 +22,19 @@ const test = base.extend({
     await expect(dialog).toBeVisible();
     await use(dialog);
     expect(network).toEqual([]);
+    expect(errors).toEqual([]);
+  },
+  wrongZip: async ({}, use, info) => {
+    // Reach the hash check in CI with a sparse, all-zero file.
+    const path = info.outputPath("wrong.zip");
+    await mkdir(info.outputDir, { recursive: true });
+    await writeFile(path, "");
+    try {
+      await truncate(path, 199_779_189);
+      await use(path);
+    } finally {
+      await rm(path, { force: true });
+    }
   },
 });
 
@@ -61,6 +79,46 @@ test("rejects a truncated ZIP locally and resets on dialog close", async ({ page
   await expect(start).toBeDisabled();
 });
 
+test("an offline recount reaches the checksum without a failed worker request", async ({ method, wrongZip }) => {
+  await method.locator("#recount summary").click();
+  await method.locator("#recount input").setInputFiles(wrongZip);
+  await expect(method.locator("#zip-result")).toHaveText("Size matches. Ready to recount.");
+  await method.locator("#start-recount").click();
+  await expect(method.locator("#zip-result")).toContainText("The ZIP’s SHA-256 does not match.", { timeout: 20_000 });
+  await expect(method.locator("#start-recount")).toBeEnabled();
+});
+
+test("cancel and dialog close abort a pending read and ignore its callbacks", async ({ page, method, wrongZip }) => {
+  await page.evaluate(() => {
+    window.pendingReads = [];
+    window.transfers = 0;
+    window.FileReader = class {
+      readAsArrayBuffer() { window.pendingReads.push(this); }
+      abort() { this.aborted = true; }
+    };
+    Worker.prototype.postMessage = () => { window.transfers++; };
+  });
+  await method.locator("#recount summary").click();
+  await method.locator("#recount input").setInputFiles(wrongZip);
+  const start = method.locator("#start-recount");
+  const cancel = method.locator("#cancel-recount");
+  await start.click();
+  await cancel.click();
+  await expect(method.locator("#zip-result")).toHaveText("Recount cancelled.");
+  await start.click();
+  await page.evaluate(() => {
+    const [first] = window.pendingReads;
+    first.onerror();
+    first.onload({ target: { result: new ArrayBuffer(1) } });
+  });
+  await expect(cancel).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(method).toBeHidden();
+  await expect.poll(() => page.evaluate(() => window.pendingReads.map(r => r.aborted))).toEqual([true, true]);
+  expect(await page.evaluate(() => window.transfers)).toBe(0);
+  await expect(method.locator("#recount input")).toHaveValue("");
+});
+
 test.describe("original archive", () => {
   test.skip(!process.env.BETWEEN_ZIP, "Set BETWEEN_ZIP to the local snapshot ZIP");
   test.setTimeout(300_000);
@@ -74,25 +132,25 @@ test.describe("original archive", () => {
     const result = recount.locator("#zip-result");
     await recount.locator("summary").click();
 
-    // The worker performs both reads. Observe dispatch synchronously, even on WebKit.
+    // Selection must not trigger a read. One click starts one asynchronous read.
     await page.evaluate(() => {
-      window.archiveDispatches = 0;
-      const post = Worker.prototype.postMessage;
-      Worker.prototype.postMessage = function (...args) {
-        if (args[0] instanceof File) window.archiveDispatches++;
-        return post.apply(this, args);
+      window.archiveReads = 0;
+      const read = FileReader.prototype.readAsArrayBuffer;
+      FileReader.prototype.readAsArrayBuffer = function (file) {
+        if (file instanceof File) window.archiveReads++;
+        return read.call(this, file);
       };
     });
     await input.setInputFiles(process.env.BETWEEN_ZIP);
     await expect(result).toHaveText("Size matches. Ready to recount.");
     await expect(start).toBeEnabled();
     await expect(progress).toBeHidden();
-    expect(await page.evaluate(() => window.archiveDispatches)).toBe(0);
+    expect(await page.evaluate(() => window.archiveReads)).toBe(0);
 
     await start.click();
     await expect(input).toBeDisabled();
     await expect(progress).toBeVisible();
-    expect(await page.evaluate(() => window.archiveDispatches)).toBe(1);
+    expect(await page.evaluate(() => window.archiveReads)).toBe(1);
     await cancel.click();
     await expect(result).toHaveText("Recount cancelled.");
     await expect(progress).toBeHidden();
@@ -101,6 +159,7 @@ test.describe("original archive", () => {
 
     await start.click();
     await expect(cancel).toBeHidden({ timeout: 270_000 });
+    expect(await page.evaluate(() => window.archiveReads)).toBe(2);
     await expect(result).toHaveText(
       "SHA-256, 3,701,126 archive rows and all seven September counts match, including 1,332 later changes.",
     );
