@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { compareHistories, fieldValue, labels } from "../src/comparison.js";
+import { compareHistories, fieldValue, labels, traceSegments } from "../src/comparison.js";
 import { project, returnSteps } from "../src/history.js";
 
 test("both renderers use a common set of seven labeled fields", () => {
@@ -30,4 +30,21 @@ test("the comparison handles equal returns, identical inputs and multiple differ
   assert.match(compareHistories("RR", "RR").detail, /identical/);
   assert.deepEqual(compareHistories("R", "H").changed,
     ["first", "firstAt", "latest", "latestAt", "current", "changedAt"]);
+});
+
+test("the lab and export draw the same steps, including the initial R and each return", () => {
+  for (const trace of ["R", "N", "RRN", "H", "HHHRH", "HRHRH", "NHNRHHNHR"]) {
+    const steps = returnSteps(trace);
+    const lines = traceSegments(trace, steps);
+    assert.equal(lines[0].y0, 1.5);
+    assert.equal(lines[0].x0, 0);
+    assert.deepEqual(lines.flatMap((line, i) => line.kind === "back" ? [i + 1] : []), steps);
+    for (const [i, line] of lines.entries()) {
+      assert.equal(line.x1, i + .5);
+      assert.equal("HRN"[line.y1 - .5], trace[i]);
+      if (!i) continue;
+      assert.equal(line.y0, lines[i - 1].y1);
+      assert.equal(line.x0, lines[i - 1].x1);
+    }
+  }
 });

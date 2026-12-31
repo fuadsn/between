@@ -1,5 +1,5 @@
 import { analyse, returns } from "./history.js";
-import { compareHistories, fieldValue, labels, status, trips } from "./comparison.js";
+import { compareHistories, fieldValue, labels, status, traceSegments, trips } from "./comparison.js";
 import { family } from "./count.js";
 import { compatible } from "./compatible.js";
 
@@ -34,15 +34,43 @@ function renderFields({ first, second, changed, verdict, detail }) {
   shortcut.toggleAttribute("data-different", changed.length > 0);
 }
 
+/** One radio per level, so a step moves by tapping where it should go. */
 function stepControl(row, i, edit) {
-  const cell = document.createElement("label");
-  const step = element("span", i + 1);
-  const select = document.createElement("select");
-  select.setAttribute("aria-label", `History ${row}, step ${i + 1}`);
-  for (const [key, name] of Object.entries(status)) select.add(new Option(`${key} · ${name}`, key));
-  select.onchange = () => edit(i, select.value);
-  cell.append(step, document.createElement("b"), select);
-  return cell;
+  const step = document.createElement("div");
+  step.setAttribute("role", "radiogroup");
+  step.setAttribute("aria-label", `History ${row}, step ${i + 1}`);
+  for (const [key, name] of Object.entries(status)) {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = `${row}${i + 1}`;
+    input.value = key;
+    input.setAttribute("aria-label", name);
+    input.onchange = () => edit(i, key);
+    label.append(input, element("b", key));
+    step.append(label);
+  }
+  step.append(element("span", i + 1));
+  return step;
+}
+
+const svg = (tag, attributes) => {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  return node;
+};
+
+/** The note's thread, drawn behind its steps. One unit is one step, or one level. */
+function thread(trace, returnsAt) {
+  const drawing = svg("svg", { viewBox: `0 0 ${trace.length} 3`, preserveAspectRatio: "none", "aria-hidden": "true" });
+  for (const y of [.5, 1.5, 2.5]) drawing.append(svg("path", { class: "level", d: `M0 ${y}H${trace.length}` }));
+  for (const { kind, x0, y0, midpoint, x1, y1 } of traceSegments(trace, returnsAt)) {
+    drawing.append(svg("path", {
+      class: kind,
+      d: `M${x0} ${y0}C${midpoint} ${y0} ${midpoint} ${y1} ${x1} ${y1}`,
+    }));
+  }
+  return drawing;
 }
 
 function showTrace(row, trace, returnsAt, edit) {
@@ -50,20 +78,22 @@ function showTrace(row, trace, returnsAt, edit) {
   const steps = group.querySelector(".steps");
   group.querySelector("p span").textContent = trips(returnsAt.length);
   const n = trace.length;
-  steps.style.setProperty("--n", Math.max(n, 5));
+  steps.style.setProperty("--n", n);
+  steps.querySelector("svg")?.remove();
   while (steps.childElementCount > n) steps.lastChild.remove();
   for (let i = 0; i < n; i++) {
     if (!steps.children[i]) steps.append(stepControl(row, i, edit));
-    const cell = steps.children[i];
-    cell.dataset.status = trace[i];
-    cell.querySelector("b").textContent = trace[i];
-    const select = cell.querySelector("select");
-    select.value = trace[i];
+    const step = steps.children[i];
+    step.dataset.status = trace[i];
     const back = returnsAt.includes(i + 1);
-    cell.toggleAttribute("data-return", back);
-    if (back) select.setAttribute("aria-description", "Return to Helpful");
-    else select.removeAttribute("aria-description");
+    step.toggleAttribute("data-return", back);
+    for (const input of step.querySelectorAll("input")) {
+      input.checked = input.value === trace[i];
+      if (back && input.checked) input.setAttribute("aria-description", "Return to Helpful");
+      else input.removeAttribute("aria-description");
+    }
   }
+  steps.append(thread(trace, returnsAt));
 }
 
 function returnLocations(record) {
@@ -189,12 +219,12 @@ function bindGrowth() {
 // Keep the experiment button useful even if A has only one compatible history.
 function suggest(a, b, paths, aReturns) {
   if (a === original[0] && b === original[1]) {
-    return { label: "Try Not Helpful", hint: "Replace R with N at step 2 in History B.", trace: "HNHRH", mark: true };
+    return { label: "Try Not Helpful", hint: "Move step 2 in History B from R to N.", trace: "HNHRH", mark: true };
   }
   if (a === original[0] && b === "HNHRH") {
     return {
       label: "Restore the match", trace: original[1], mark: true,
-      hint: "Only the latest non-NMR time differs: step 1 in A, step 3 in B.",
+      hint: "Only the latest decision’s time differs: step 1 in A, step 3 in B.",
     };
   }
   const other = paths.find(path => path !== b && returns(path) !== aReturns);
@@ -223,6 +253,11 @@ export function bindLab(edited) {
     const changed = lab.dataset.a !== a;
     lab.dataset.a = a;
     lab.dataset.b = b;
+    // The opening question describes just the starting pair. Keep it accurate
+    // when someone shares or prints a different experiment.
+    const example = a === original[0] && b === original[1];
+    get("example-title").hidden = !example;
+    get("custom-title").hidden = example;
     const n = a.length;
     fewer.disabled = n === 1;
     more.disabled = n === 9;
@@ -239,8 +274,7 @@ export function bindLab(edited) {
     control.querySelector("span").textContent = action.label;
     hint.textContent = action.hint;
     control.onclick = () => set(a, action.trace);
-    const target = document.querySelector("#trace-b .steps label:nth-child(2)");
-    target?.toggleAttribute("data-try", !!action.mark);
+    document.querySelector("#trace-b .steps").children[1]?.toggleAttribute("data-try", !!action.mark);
     if (!initial) edited({ section: "lab", a, b });
   }
   get("view-fields").onclick = () => {

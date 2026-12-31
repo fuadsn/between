@@ -181,7 +181,7 @@ async function smoke(ids) {
   const browser = await chromium.launch().catch(error =>
     report(`Chromium did not start (${brief(error.message)}). Run npx playwright install chromium.`));
   if (!browser) return;
-  const page = await browser.newPage({ offline: true });
+  const page = await browser.newPage({ offline: true, reducedMotion: "reduce" });
   page.setDefaultTimeout(15_000);
   const find = selector => page.locator(selector);
 
@@ -191,9 +191,10 @@ async function smoke(ids) {
       await find("#record[data-step]").waitFor();
     },
     async hero() {
-      await find("#pull").click();
-      await find("#pull").click();
+      await find("#record .onward").first().click();
       await find("#record[data-step='2']").waitFor();
+      await find('input[name="tell"][value="score"]').check();
+      await find('input[name="tell"][value="change"]').check();
     },
     async chart() {
       const readings = new Set();
@@ -208,7 +209,7 @@ async function smoke(ids) {
       if (!drawn) throw Error("the canvas is blank");
     },
     async lab() {
-      await find("#trace-b select").first().selectOption("N");
+      await find('#trace-b [role="radiogroup"]').nth(1).locator('[value="N"]').check();
       await find("#verdict[data-different]").waitFor();
       await find("#growth summary").click();
       await find("#runs").press("End");

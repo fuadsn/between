@@ -1,15 +1,39 @@
-#data { background: var(--stock); }
-.calendar, .date-control, .chart-legend, .below-chart, .axis, .clocks label {
-  display: flex;
-  align-items: center;
+/* The heading sits in the space above the shorter arches. */
+.months { position: relative; }
+#data-heading { font-size: min(11vw, 6.5rem); }
+#skyline { position: relative; height: 300px; margin-bottom: 90px; }
+#skyline canvas { display: block; width: 100%; height: 100%; touch-action: pan-y pinch-zoom; cursor: pointer; border-bottom: 1.5px solid #fff; }
+#arch { bottom: 0; left: 50%; scroll-margin-bottom: 90px; }
+#skyline:focus-within .peek { outline: 3px solid var(--out); outline-offset: 3px; }
+#skyline p { position: absolute; white-space: nowrap; }
+.peek {
+  --half: 4.7em;
+  top: calc(100% + 14px);
+  left: clamp(var(--half), 100% * var(--at), 100% - var(--half));
+  transform: translateX(-50%);
+  font-size: 15px;
+  letter-spacing: -.02em;
+  color: var(--soft);
 }
+.peek b { color: #fff; font-weight: 750; }
+#skyline::after {
+  content: ""; position: absolute; top: calc(100% + 1px); left: calc(100% * var(--at));
+  width: 9px; height: 9px; margin: -4px 0 0 -4.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 14px 2px #cfdcff8c;
+}
+.years { inset: calc(100% + 44px) 0 auto; height: 20px; border-top: 1px solid var(--line); font-size: 13px; color: var(--faint); }
+.years span { position: absolute; left: calc(100% * var(--at)); top: 0; padding: 7px 0 0 6px; border-left: 1px solid var(--faint); }
+.caution { max-width: 48em; margin-top: 1em; font-size: 14px; line-height: 1.45; color: var(--faint); text-wrap: pretty; }
+
+.calendar, .date-control, .chart-legend, .below-chart, .axis { display: flex; align-items: center; }
 .calendar {
   scroll-margin-top: 24px;
   justify-content: space-between;
-  padding: 20px 0;
-  border-top: 1px solid var(--ink);
   gap: 12px 28px;
+  margin-top: clamp(56px, 7vw, 110px);
+  padding: 18px 0;
+  border-block: 1px solid var(--line);
 }
+.calendar:focus { outline: none; }
 .date-control { gap: 8px; }
 .date-control button:disabled { opacity: .3; pointer-events: none; }
 .month-label {
@@ -17,92 +41,69 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  font-weight: 580;
-  font-size: clamp(18px, 1.55vw, 22px);
-  min-width: 9.65em;
+  gap: 8px;
+  min-width: 9.3em;
   min-height: 44px;
-  letter-spacing: -.04em;
+  font-weight: 750;
+  font-size: clamp(20px, 1.9vw, 27px);
+  letter-spacing: -.045em;
 }
-.month-label:focus-within { outline: 3px solid var(--blue); }
-.month-label:hover { color: var(--blue); }
-.month-label svg { width: .82em; height: .82em; }
+.month-label:focus-within { outline: 3px solid var(--out); }
+.month-label svg { width: .7em; height: .7em; stroke-width: 2.4; color: var(--faint); }
+.month-label:hover svg { color: #fff; }
 #month { position: absolute; width: 100%; height: 100%; inset: 0; opacity: 0; cursor: pointer; }
-#funnel { font-size: 15px; text-align: right; letter-spacing: -.015em; line-height: 1.75; text-wrap: balance; }
-#funnel span { margin: 0 .55em; }
-#funnel b { font-weight: 620; font-variant-numeric: tabular-nums; }
-.clocks {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  padding: 0;
-  margin: 0;
-  border: 0;
-  min-width: 0;
-  border-block: 1px solid var(--line);
-}
-.clocks label {
-  gap: .8em;
-  min-height: 44px;
-  justify-content: center;
-  position: relative;
-  font-size: clamp(16px, 1.33vw, 20px);
-  font-weight: 510;
-  letter-spacing: -.025em;
-  padding: 22px 4px;
-  cursor: pointer;
-}
-.clocks label svg { width: 1.46em; height: 1.46em; }
-.clocks label:nth-of-type(2):after, .clocks label:nth-of-type(2):before {
-  content: ""; position: absolute; height: 35%; width: 1px;
-  background: var(--line); left: 0; top: 32%;
-}
-.clocks label:nth-of-type(2):after { right: 0; left: auto; }
-.clocks input:checked + label {
-  box-shadow: inset 0 -3px 0;
-  color: var(--blue);
-  font-weight: 620;
-}
-.clocks input:checked + label circle { fill: currentColor; }
-.clocks input:checked + label path { stroke: var(--stock); stroke-width: 2; }
-.clocks label:hover { color: var(--blue); }
-.clocks input:focus-visible + label { outline: 3px solid var(--blue); outline-offset: 3px; }
+#month option { background: #fff; color: #000; }
+#funnel { font-size: 16px; text-align: right; letter-spacing: -.015em; line-height: 1.6; color: var(--soft); text-wrap: balance; }
+#funnel span { margin: 0 .4em; color: var(--faint); }
+#funnel b { font-weight: 700; color: #fff; }
+
 .chart {
+  --mark: var(--back);
   display: grid;
-  gap: 6%;
-  grid-template-columns: 1fr 2.35fr;
-  margin: clamp(36px, 4.2vw, 72px) 0 clamp(28px, 3.2vw, 60px);
+  gap: 0 6%;
+  grid: auto 1fr / 1fr 2.3fr;
+  margin: clamp(32px, 3.6vw, 60px) 0 clamp(48px, 6vw, 96px);
 }
-.reading { padding-top: 1.5em; }
+.chart[data-clock=latest] { --mark: var(--soft); }
+.chart[data-clock=score] { --mark: #fff; }
 #chart-rate {
   display: block;
-  color: var(--blue);
-  font: 410 clamp(72px, 7.65vw, 118px)/1 var(--display);
-  letter-spacing: -.06em;
-  margin-left: -.04em;
-  font-variant-numeric: lining-nums;
+  color: var(--mark);
+  font-weight: 850;
+  font-size: clamp(72px, 8.6vw, 148px);
+  line-height: .86;
+  letter-spacing: -.05em;
+  margin-left: -.03em;
 }
-.fraction { font-size: clamp(20px, 1.63vw, 25px); line-height: 1.28; font-weight: 530; letter-spacing: -.04em; text-wrap: pretty; }
-#clock-note { font-size: 16px; letter-spacing: -.018em; line-height: 1.48; margin-top: 1.3em; text-wrap: pretty; }
-.figure { min-width: 0; --scale-width: 32px; }
-.chart-legend { font-size: 13px; gap: 6px 26px; flex-wrap: wrap; font-weight: 510; margin-bottom: 22px; }
-.chart-legend span { display: flex; align-items: center; gap: 8px; }
-.chart-legend span:before { content: ""; background: var(--blue); width: 10px; height: 8px; }
-.chart-legend span + span:before { background: #8b826f; height: 6px; }
-.chart-legend small { margin-left: auto; font-size: inherit; color: var(--muted); }
+.fraction { margin-top: .8em; font-size: clamp(20px, 1.7vw, 26px); line-height: 1.25; font-weight: 650; letter-spacing: -.035em; text-wrap: balance; }
+#clock-note { margin-top: .7em; font-size: 16px; letter-spacing: -.015em; line-height: 1.45; color: var(--soft); text-wrap: pretty; }
+.clocks { grid-row: 2; align-self: end; display: grid; margin: 28px 0 0; padding: 0; border: 0; min-width: 0; }
+.clocks legend { padding: 0 0 .5em; font-size: 14px; color: var(--faint); }
+.clocks label {
+  display: flex; align-items: center; min-height: 44px;
+  border-top: 1px solid var(--line);
+  font-size: 18px; font-weight: 600; letter-spacing: -.03em; color: var(--faint); cursor: pointer; transition: color .15s;
+}
+.clocks label::before { content: ""; width: 10px; height: 10px; margin-right: .7em; border: 1.5px solid; border-radius: 50%; }
+.clocks label:hover { color: #fff; }
+.clocks input:checked + label { color: #fff; }
+.clocks input:checked + label::before { border-color: var(--mark); background: var(--mark); }
+.clocks input:focus-visible + label { outline: 3px solid var(--out); outline-offset: 3px; }
+
+.figure { grid-area: 1 / 2 / 3; min-width: 0; --scale-width: 34px; }
 .plot, .axis { margin-left: var(--scale-width); }
 .plot {
   position: relative;
-  --plot-height: clamp(202px, 19vw, 290px);
+  --plot-height: clamp(230px, 27vw, 460px);
   height: var(--plot-height);
-  border-bottom: 1px solid var(--ink);
+  border-bottom: 1.5px solid #fff;
 }
 .scale { position: absolute; inset: 0; }
 .scale span {
   display: flex; position: absolute; left: calc(-1 * var(--scale-width)); right: 0;
-  gap: 8px; align-items: center; color: var(--muted); transform: translateY(50%);
-  font: 500 11px var(--mono);
+  gap: 8px; align-items: center; color: var(--faint); transform: translateY(50%); font-size: 13px;
 }
-.scale span:after { content: ""; border-top: 1px solid #201d191f; flex: 1; }
+.scale span::after { content: ""; border-top: 1px solid #ffffff1c; flex: 1; }
 #marks { display: block; position: relative; width: 100%; height: 100%; }
 #day {
   appearance: none;
@@ -112,86 +113,94 @@
   width: 100%; height: 100%;
   position: absolute; inset: 0;
   cursor: crosshair;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 }
 #day::-webkit-slider-thumb { appearance: none; width: calc(100% / var(--days)); height: var(--plot-height); }
 #day::-moz-range-thumb { appearance: none; border: 0; width: calc(100% / var(--days)); height: var(--plot-height); }
-.plot:has(:focus-visible) { outline: 3px solid var(--blue); outline-offset: 3px; }
-.axis { margin-top: 7px; }
-.axis span { flex: 1; min-width: 0; display: flex; justify-content: center; font: 500 11px var(--mono); color: var(--muted); }
-.axis .selected { position: relative; color: var(--blue); }
-.axis .selected:before { content: ""; position: absolute; top: -8px; width: 100%; border-top: 4px solid; }
-.below-chart { margin-top: 24px; font-size: 13px; justify-content: space-between; gap: 8px; }
-#day-result { font-weight: 560; }
-.utc { color: var(--muted); white-space: nowrap; }
-.aside {
-  border-top: 1px solid var(--line);
-  padding: clamp(30px, 4vw, 62px) 0;
-  display: grid; grid-template-columns: 1fr 1fr; gap: 8%;
-  letter-spacing: -.02em;
-  font-size: clamp(17px, 1.5vw, 22px); line-height: 1.47; text-wrap: pretty;
-}
-.aside em { font: italic 500 1.22em/1 var(--display); }
-.aside b { font-weight: 640; }
-.aside button { white-space: nowrap; color: var(--blue); }
-.aside button:hover { text-decoration-thickness: 2px; }
-#month-table { width: 100%; border-collapse: collapse; text-align: right; font: 500 14px var(--mono); }
-#month-table caption { font: 400 15px/1.4 var(--sans); text-align: left; padding-block: .25em 1.4em; }
-#month-table th { font: 550 15px/1.3 var(--sans); letter-spacing: -.02em; }
+.plot:has(:focus-visible) { outline: 3px solid var(--out); outline-offset: 3px; }
+.axis { margin-top: 9px; }
+.axis span { flex: 1; min-width: 0; display: flex; justify-content: center; font-size: 13px; letter-spacing: -.02em; color: var(--faint); }
+.axis .selected { position: relative; color: #fff; font-weight: 700; }
+.axis .selected::before { content: ""; position: absolute; top: -10px; width: 100%; border-top: 3px solid; }
+.below-chart { justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; margin-top: 20px; font-size: 15px; letter-spacing: -.015em; }
+#day-result { font-weight: 650; }
+.chart-legend { gap: 6px 20px; flex-wrap: wrap; color: var(--soft); }
+.chart-legend span { display: flex; align-items: center; gap: 8px; }
+.chart-legend span::before { content: ""; width: 12px; height: 7px; background: var(--mark); }
+.chart-legend span + span::before { width: 10px; height: 5px; background: #5e6c92; }
+.utc { margin-top: 8px; font-size: 14px; color: var(--faint); }
+
+#month-table { width: 100%; border-collapse: collapse; text-align: right; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--soft); }
+#month-table caption { font-size: 15px; line-height: 1.4; text-align: left; padding-block: .25em 1.4em; color: var(--soft); }
+#month-table th { font-weight: 600; line-height: 1.3; letter-spacing: -.02em; color: #fff; }
 #month-table th:first-child { text-align: left; }
-#month-table td, #month-table th { padding: .85em .16em; border-top: 1px solid var(--line); }
-#month-table td:last-child { color: var(--blue); }
+#month-table td, #month-table th { padding: .7em .16em; border-top: 1px solid var(--line); }
+#month-table td:nth-child(2) { color: var(--back); font-weight: 650; }
+#month-table caption span { display: none; }
 #month-table tfoot :is(td,th) { border-color: currentColor; }
-#month-table tr:hover { background: #201d1907; }
+#month-table tr:hover { background: #ffffff0f; }
 .table-box { padding-bottom: 24px; overflow-x: auto; }
+
+.months:has(#skyline[hidden]) {
+  display: block;
+  .chapter-head { margin: 0 0 2rem; }
+  #arch-note span { display: none; }
+}
+.figure:has(#marks[hidden]) {
+  .scale, .axis, .chart-legend, .utc { display: none; }
+  .plot { --plot-height: 44px; margin: 0; border: 0; }
+  #day { opacity: 1; appearance: auto; cursor: ew-resize; }
+  #day::-webkit-slider-thumb { appearance: auto; width: auto; height: auto; }
+  #day::-moz-range-thumb { width: 1em; height: 1em; }
+}
+
+@media (min-width: 1000px) {
+  .months { display: grid; }
+  .months > * { grid-area: 1 / 1; }
+  .months .chapter-head { z-index: 1; align-self: start; margin: 0 0 0 31.5%; }
+  #data-heading { font-size: min(7.1vw, 116px); }
+  .months .prose { max-width: none; }
+  /* The tallest arch under the copy reaches 39% of the plot. */
+  #skyline { height: clamp(600px, max(min(46.5vw, 810px), 72svh), 860px); }
+  .caution { grid-row: 2; }
+}
 @media (max-width: 1050px) {
-  .chart { gap: 4%; grid-template-columns: 1fr 2fr; }
   .calendar { flex-direction: column; }
   #funnel { text-align: center; }
-  #funnel span { margin-inline: .25em; }
   .axis span:not(:nth-child(5n + 5),:first-child,.selected), .axis .adjacent { visibility: hidden; }
-  .reading { padding-top: 0; }
 }
 @media (max-width: 800px) {
-  .chart { grid-template-columns: 1fr; gap: 30px; }
-  .reading { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 28px; }
-  #chart-rate { grid-row: 1 / 3; font-size: 80px; }
-  #clock-note { margin-top: .4em; font-size: 15px; }
-  .aside { grid-template-columns: 1fr; gap: .9em; }
-  #month-table th { font-size: 13px; }
-  #month-table td { font-size: 12px; }
+  .chart { grid: auto / 1fr; gap: 28px; }
+  .clocks { grid-row: auto; margin: 0; }
+  .figure { grid-area: auto; }
 }
 @media (max-width: 600px) {
-  .calendar { padding-block: 16px 20px; }
+  #skyline { height: 250px; }
+  .peek { font-size: 14px; }
+  .calendar { padding-block: 14px 18px; }
   .date-control { width: 100%; justify-content: space-between; }
-  .date-control button { width: 40px; height: 40px; }
-  .month-label { font-size: clamp(16px, 4.8vw, 20px); min-width: 0; }
-  #funnel { font-size: 14px; line-height: 1.5; }
-  .clocks label { flex-direction: column; font-size: clamp(13px, 3.9vw, 16px); gap: 10px; text-align: center; line-height: 1.1; justify-content: flex-start; padding: 16px 5px; text-wrap: balance; }
-  .clocks label svg { width: 24px; height: 24px; }
-  .chart { margin-top: 32px; gap: 24px; }
-  .reading { gap: 0 14px; }
-  #chart-rate { grid-row: auto; font-size: clamp(52px, 15.4vw, 86px); }
-  .fraction { font-size: 16px; line-height: 1.3; letter-spacing: -.025em; padding-bottom: .55em; }
-  #clock-note { grid-column: 1 / -1; }
-  .chart-legend { font-size: 12px; margin-bottom: 12px; gap: 6px 14px; }
-  .chart-legend small { margin-left: 0; }
-  .figure { --scale-width: 27px; }
-  .below-chart { margin-top: 14px; font-size: 13px; }
-  .utc { display: none; }
-  #month-table { min-width: max(280px, 17.5rem); }
-  #month-table th { font-size: 11px; letter-spacing: -.03em; }
-  #month-table td { font-size: clamp(10px, 2.65vw, 12px); letter-spacing: -.04em; }
-  #month-table th:first-child { width: 13%; }
-  #month-table th:nth-child(2) { width: 19%; }
-  #month-table th:last-child { width: 15%; }
-  #month-table td, #month-table th { padding: .8em .09em; }
-  #month-table tfoot td { font-size: clamp(9px, 2.5vw, 12px); }
+  .month-label { font-size: clamp(18px, 5.6vw, 23px); min-width: 0; }
+  #funnel { font-size: 15px; line-height: 1.5; }
+  #chart-rate { font-size: clamp(72px, 25vw, 110px); }
+  .figure { --scale-width: 29px; }
+  .plot { --plot-height: 250px; }
+  .axis span:last-child { justify-content: flex-end; }
+  .axis span:last-child::before { right: 0; }
+  .below-chart { margin-top: 16px; }
+  #month-table { min-width: 430px; font-size: 14px; }
+  #month-table caption { position: sticky; left: 0; max-width: var(--frame); }
+  #month-table td, #month-table th { padding: .85em .35em; }
+  #month-table th:first-child { position: sticky; left: 0; white-space: nowrap; background: #000; border-right: 1px solid var(--line); }
+}
+@media screen and (max-width: 485px) {
+  #month-table caption span { display: inline; }
 }
 @media (forced-colors: active) {
-  .chart-legend span:before { forced-color-adjust: none; background: Highlight; }
-  .chart-legend span + span:before { background: CanvasText; height: 3px; }
-  .clocks input:checked + label { border-bottom: 3px solid Highlight; }
-  .clocks input:checked + label path { stroke: Canvas; forced-color-adjust: none; }
+  .months { display: block; }
+  .months .chapter-head { margin: 0 0 2rem; }
+  #arch-note span { display: none; }
+  .chart-legend span::before { forced-color-adjust: none; background: Highlight; }
+  .chart-legend span + span::before { background: CanvasText; height: 3px; }
+  .clocks input:checked + label::before { forced-color-adjust: none; background: Highlight; }
   .date-control button:disabled { opacity: 1; color: GrayText; }
 }

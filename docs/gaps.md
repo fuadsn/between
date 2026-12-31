@@ -15,7 +15,7 @@ counts positive gaps up to and including its threshold. The thresholds overlap.
 | From Dec 2025 | 12,279 | 0 | 0 | 24 | 135 | 344 | 1,207 |
 
 The sample is still notes **written** from August 2024 through November
-2026 with both Helpful stamps and a later change. Here the grouping date
+2026 with Helpful at both ends and a later change. Here the grouping date
 is the **first Helpful decision**. A note written in February can first earn
 Helpful in March. Grouping by creation date instead gives the 212 gaps of
 at most an hour among 17,251 earlier changes and zero among 17,134 later ones

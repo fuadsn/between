@@ -1,10 +1,10 @@
 # Between
 
-**Did it stay Helpful?** A Community Note can lose Helpful, regain it, and keep the same first and latest Helpful timestamps. Pull the two stamps apart to see which field gives the return away.
+**Did it stay Helpful?** Of 6,345 Community Notes written in September 2024 with Helpful at both ends of X’s record, **1,332** changed status later. Under X’s published rules, those notes lost Helpful and came back. One timestamp gives the return away.
 
 [Open Between](https://fuadsn.github.io/between/) · [Try the history lab](https://fuadsn.github.io/between/#lab/HHHRH/HRHRH) · [Download the offline HTML](https://github.com/fuadsn/between/releases/latest/download/between.html)
 
-[![Between: two Helpful stamps frame the question “Did it stay?”](docs/social.png)](https://fuadsn.github.io/between/)
+[![Between: blue and gold threads connect two Helpful endpoints. Of 6,345 notes, 1,332 show evidence of a return.](docs/social.png)](https://fuadsn.github.io/between/)
 
 ## One snapshot, three clocks
 
@@ -25,6 +25,8 @@ How many ever left Helpful? The 1,332 inferred returns exclude another 2,022 tha
 The timestamps are observed. The return is [inferred under explicit assumptions](docs/invariants.md). Neither the departure time nor the number of returns is saved. The data cannot establish exposure, audience or cause. Months have unequal follow-up.
 
 We also [matched the same 202,709 notes across consecutive exports](docs/clocks.md#one-day-apart). **100** had a newer last score with all six other fields unchanged. Try switching from [last score](https://fuadsn.github.io/between/#data/2024-09/score/1) to [last change](https://fuadsn.github.io/between/#data/2024-09).
+
+In [December 2024](https://fuadsn.github.io/between/#data/2024-12), 75.4% of notes first rated Helpful still read Helpful, close to September’s 75.8%. Among those with matching endpoints, the share with a later change more than doubled to **44.8%** (4,129 of 9,213). [Explore all 28 months](https://fuadsn.github.io/between/#data) to see how the two measures differ.
 
 ## Change one letter
 
@@ -84,13 +86,17 @@ npm run check
 
 Open `dist/index.html` directly, or use `npm start` for localhost. Set `BETWEEN_ZIP` to the original archive’s absolute path to include the full-file tests. `npm run screenshots` regenerates the two images above from the built page.
 
-The HTML contains the scripts, worker, typefaces, artwork and aggregates. No analytics or external assets load. Tap the lower stamp or use the arrow keys; Escape folds it back. Print the current experiment, save the comparison as a PNG or download the monthly counts. A [reader study](docs/reader-test.md) is prepared; its results are still unknown.
+The HTML contains the scripts, worker, typefaces, artwork and aggregates. No analytics or external assets load. With JavaScript disabled, you can still read the finding, all 28 monthly rows, the two example histories and the method.
+
+Scroll through the finding, compare the three clocks, or pick a monthly arch. In the lab, select a dot to change one status. With a keyboard, use Tab to move between steps and the arrow keys to change a choice. Save the comparison as a PNG or download the monthly counts as CSV. Print the page to keep the current chart and experiment, each with a link back to your selection.
+
+The [paper comparison](docs/reader-test.md) proposed for the original edition has not been run. It tests folded cards against a table, and provides no evidence about how readers understand this site.
 
 ## Credits
 
 An independent investigation by [Fuad](https://github.com/fuadsn). No affiliation with X.
 
-- [Original code and artwork](LICENSE) · MIT. The [stamp lettering and paper](tools/print.py) are drawn programmatically.
+- [Original code and artwork](LICENSE) · MIT. The [opening threads](src/threads.js) and [monthly arches](src/skyline.js) are drawn from the aggregate counts.
 - Data: [X Community Notes](https://x.com/i/communitynotes/download-data), 30 December 2026 release and [29 December for the one-day comparison](docs/clocks.md#one-day-apart). The repository contains aggregates and synthetic examples. Raw records stay outside the project.
 - [Status model](src/history.js): independent implementation of seven fields from [X Corp.’s Community Notes scorer](https://github.com/twitter/communitynotes/tree/2fd4b7f37488c465577aada358382dd04d79fcbd), published under [Apache 2.0](docs/apache-2.0.txt). The reference generator reads a verified local copy of the upstream source.
-- [Newsreader](https://www.npmjs.com/package/@fontsource-variable/newsreader/v/6.0.2), [Schibsted Grotesk](https://www.npmjs.com/package/@fontsource-variable/schibsted-grotesk/v/6.0.1) and [IBM Plex Mono](https://github.com/IBM/plex/blob/63f350c122ddcf6d36be39d1a363bb623e45533a/packages/plex-mono/fonts/split/woff2/IBMPlexMono-Medium-Latin1.woff2) · [SIL Open Font License notices](public/fonts).
+- [Schibsted Grotesk](https://www.npmjs.com/package/@fontsource-variable/schibsted-grotesk/v/6.0.1) and [IBM Plex Mono](https://github.com/IBM/plex/blob/63f350c122ddcf6d36be39d1a363bb623e45533a/packages/plex-mono/fonts/split/woff2/IBMPlexMono-Medium-Latin1.woff2) · [SIL Open Font License notices](public/fonts).

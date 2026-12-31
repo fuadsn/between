@@ -48,7 +48,6 @@ for (const width of [320, 390, 768, 1440]) {
   test(`offline accessibility and reflow at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 900 });
     await page.goto(app);
-    const pull = page.locator("#pull");
     const opener = page.locator("#method-open");
     const dialog = page.locator("dialog#method");
     await expect(page.locator("#record")).toBeInViewport();
@@ -58,9 +57,9 @@ for (const width of [320, 390, 768, 1440]) {
     // Evaluate the local bundle directly, without injecting a script tag or relaxing CSP.
     await page.evaluate(axe.source);
     await audit(page, "initial record");
-    for (const n of [1, 2]) {
-      await pull.click();
-      await audit(page, `after pull ${n}`);
+    for (const hash of ["#record/2", "#data/2024-12/score/23", "#lab/HHHRH/HNHRH"]) {
+      await page.goto(app + hash);
+      await audit(page, hash);
     }
 
     await opener.focus();
@@ -73,3 +72,29 @@ for (const width of [320, 390, 768, 1440]) {
     await audit(page, "method dismissed");
   });
 }
+
+test("forced colors leave a readable month picker and visible, editable status choices", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(app + "#data/2024-09");
+  await expect(page.locator("#skyline")).toBeHidden();
+  await expect(page.locator("#month")).toBeInViewport();
+  await page.locator("#month").selectOption("2024-12");
+  await expect(page.locator("#chart-rate")).toHaveText("44.8%");
+  await page.goto(app + "#lab/HHHRH/HRHRH");
+  const step = page.getByRole("radiogroup", { name: "History B, step 2" });
+  const colors = await step.evaluate(group => {
+    const checked = getComputedStyle(group.querySelector(":checked + b"));
+    const dot = getComputedStyle(group.querySelector("label"), "::after");
+    return { dot: dot.backgroundColor, paper: getComputedStyle(document.documentElement).backgroundColor,
+      ink: checked.color, fill: checked.backgroundColor };
+  });
+  expect(colors.dot).not.toBe("rgba(0, 0, 0, 0)");
+  expect(colors.dot).not.toBe(colors.paper);
+  expect(colors.ink).not.toBe(colors.fill);
+  await step.getByRole("radio", { checked: true }).press("ArrowDown");
+  await expect(page.locator("#match-title")).toHaveText("One field differs.");
+  await expect(step.locator('input[value="N"]')).toBeFocused();
+  await page.evaluate(axe.source);
+  await audit(page, "forced colors after an edit");
+});

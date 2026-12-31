@@ -1,99 +1,117 @@
-/* A chapter a page: the ticket open, each control reduced to its setting.
-   main.css imports this before its own rules, so html:root outranks them.
-   Chromium tests breakpoints against the sheet, not its margins. A4 and
-   Letter fall either side of 800px, so columns and type are set outright. */
+/* One page per chapter on both A4 and Letter. Expanded tables and experiments
+   can add pages. Keep the selection, remove controls and use ink on white. */
 @page { margin: 15mm; }
 
 @media print {
   html:root {
     --frame: 100%;
     --mast: 44px;
-    background: none;
+    --out: #234baf;
+    --back: #8d4300;
+    --not: #9b3030;
+    --line: #b9c0cc;
+    --soft: #293444;
+    --faint: #465362;
+    color-scheme: light;
+    color: #111722;
+    background: white;
 
-    nav, dialog, select, input, button:not(#pull, .text-link, #alternatives *),
-    .grip, .colophon a, .month-label svg, .clocks input:not(:checked) + label,
-    .lab-actions, #lab-hint, .subtext, .chapter-foot, .share-fallback, footer .brand,
-    .foldout:not([open]), #all-months summary, .opening:not([data-step="2"]) .possibilities,
-    body::before, .sheet::before, .sheet::after, .crease::after, .ledger::after,
-    .clocks label::before, .clocks label::after, .steps b::after, summary::after {
-      display: none;
-    }
+    body:has(dialog:modal) { overflow: visible; }
+    nav, .skip, dialog, select, input, .stage, .onward, .beat a,
+    button:not(.text-link, #alternatives *), #skyline, #arch-note span,
+    .month-label svg, .clocks input:not(:checked) + label, .clocks label::before,
+    .lab-actions, #lab-hint, .edit-hint, .subtext, .chapter-foot, .share-fallback, footer .brand,
+    .foldout:not([open]), #all-months summary, #pages, .steps label::before,
+    .steps label::after, summary::after { display: none; }
     *, ::before, ::after { outline: 0 !important; box-shadow: none !important; filter: none !important; }
     .text-link, footer a { color: inherit; text-decoration: none; }
-    .introduction, .ink, .chart-legend, .histogram, .trace { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .ticket, .bench, .chart, .foldout, tr { break-inside: avoid; }
+    .story, .chart-legend, .histogram, .trace, #marks { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .beat, .bench, .chart, tr, #fits, #growth { break-inside: avoid; }
+    .mast { position: static; border-bottom: 1px solid; height: 15mm; }
+    .mast::after { content: "X’s Community Notes  /  30 Dec 2026 export"; font: 500 10pt var(--mono); }
 
-    /* Record */
-    .opening {
-      --a: 1 !important;
-      --b: 1 !important;
-      --paper: 300px;
-      --gap: 104px;
-      --line-height: 118px;
-      --spread: 0px;
-      display: block;
-      min-height: 0;
-      margin: 0;
-      padding: 0;
-      background: none;
-    }
-    .colophon { position: absolute; top: 0; right: 0; width: auto; height: var(--mast); padding: 0; }
-    .composition {
-      display: grid;
-      grid: repeat(4, auto) 1fr / 1fr var(--paper);
-      gap: 0 10mm;
-      width: auto;
-      padding: 10mm 0 0;
-    }
-    .opening-copy { display: contents; }
-    .introduction, h1 { grid-column: 1 / -1; }
-    .introduction { margin-bottom: 7mm; }
-    h1 { font-size: 90pt; }
-    .lead { grid-row: 3; width: auto; margin: 8mm 0 0; font-size: 13pt; opacity: 1; }
-    .discovery { grid-row: 4; position: static; margin-top: 8mm; clip-path: none; }
-    .discovery strong { margin-bottom: 2mm; font-size: 23pt; }
-    .discovery span { max-width: none; font-size: 11pt; }
-    .opening[data-step="2"] #record-answer { all: unset; grid-row: 5; margin-top: 5mm; font-size: 10pt; }
-    .object-stage { grid-area: 3 / 2 / 6; margin: 9mm 0 0; padding: 0; }
-    .artifact { height: auto; transform: none; }
-    .ticket { position: static; border: 1px solid; }
-    .sheet, .crease { clip-path: none; }
-    .crease, .end { border-top: 1px dashed; }
-    .end { height: 49.5cqw; }
+    /* The finding and the three readings remain visible at every scroll position. */
+    .story, .beat { display: block; min-height: 0; }
+    .beat { padding: 6mm 0; margin: 0; }
+    .beat + .beat { border-top: 1px solid var(--line); }
+    .words, .tell label, .tell label:has(:checked), .words .setup, .story h1, .story h2 { color: inherit; }
+    .words { font-size: 11.5pt; line-height: 1.4; }
+    .words > :is(p, fieldset) { max-width: none; text-wrap: pretty; }
+    .story h1 { --size: 84pt; margin: 4mm 0 7mm; font-size: 30pt; line-height: 1; }
+    .story h1, .story h2, .chapter h2 { letter-spacing: -.033em; word-spacing: .055em; }
+    .story h1 .count { float: left; margin: 0 8mm 0 0; line-height: .8; }
+    .story h2 { font-size: 21pt; max-width: 100%; line-height: 1.06; margin: 0 0 2.5mm; }
+    .words p + p { margin-top: 2mm; }
+    .tell { margin: 4mm 0 2mm; }
+    .readings { display: grid; grid-template-columns: repeat(3, 1fr); }
+    .tell legend { font-size: 10pt; }
+    .tell label { display: block; padding: 2.5mm 0 0; border-top: 1px solid var(--line); }
+    .tell label b { display: block; font-size: 23pt; }
+    .tell label:has(:checked) { color: var(--back); }
+    #tell-note { font-size: 10pt; color: var(--soft); }
+    .sum b { color: var(--out); font-size: 27pt; }
 
-    /* Data and lab */
     .chapter { padding: 0; break-before: page; }
-    #data, #lab { background: none; }
-    .chapter .eyebrow { margin-bottom: 7mm; }
-    .chapter-head, .aside, .bench, .math { grid-template-columns: 1fr 1fr; gap: 9mm; }
-    .chapter-head { margin-bottom: 8mm; }
-    h2 { font-size: 42pt; }
-    .prose, .aside { font-size: 11pt; }
-    .calendar { flex-direction: row; padding: 4mm 0; }
-    .month-label { min-width: 0; }
-    #funnel { font-size: 9.5pt; text-align: right; }
-    .clocks { display: block; }
-    .clocks label { justify-content: flex-start; padding: 0; }
-    .chart { grid-template-columns: 1fr; gap: 7mm; margin: 7mm 0; }
-    .reading { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 7mm; padding: 0; }
-    #chart-rate { grid-row: 1 / 3; font-size: 60pt; }
-    .fraction { font-size: 14pt; }
-    #clock-note { margin-top: 1mm; font-size: 11pt; }
-    .plot { height: 47mm; }
-    .aside { padding: 6mm 0; }
+    .chapter h2, #data-heading, #lab-heading { font-size: 34pt; line-height: 1; }
+    .chapter-head, .months .chapter-head { margin: 0 0 5mm; }
+    .chapter-head .prose, .bench, .math { grid-template-columns: 1fr 1fr; gap: 7mm; }
+    .chapter-head .prose { margin-top: 4mm; max-width: none; }
+    .prose, .math .prose { font-size: 11pt; }
+    .prose :is(b, strong), #funnel b, .month-label, .axis .selected,
+    .ledger dl div, .math h3, #month-table th { color: inherit; }
+    .months { display: block; }
+    .caution { margin: 0; font-size: 10pt; }
+    .calendar { flex-direction: row; padding: 4mm 0; margin-top: 6mm; }
+    .month-label { min-width: 0; min-height: 0; font-size: 15pt; white-space: nowrap; }
+    #funnel { font-size: 10pt; text-align: right; }
+    .chart, .chart[data-clock] { --mark: var(--back); grid: auto / minmax(0, 1fr); gap: 5mm; margin: 6mm 0; }
+    .result { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 7mm; }
+    #chart-rate { grid-row: 1 / 3; font-size: 52pt; }
+    .fraction { margin: 0; font-size: 14pt; }
+    #clock-note { margin: 1mm 0 0; font-size: 11pt; }
+    .clocks { display: flex; gap: .35em; margin: 0; }
+    .clocks legend { float: left; padding: 0; font-size: 11pt; }
+    .clocks label { min-height: 0; border: 0; font-size: 11pt; color: inherit; }
+    .figure { grid-area: auto; }
+    .plot { height: 64mm; border-color: currentColor; }
+    .scale span::after { border-color: #ddd; }
+    .below-chart { margin-top: 3mm; font-size: 10pt; }
+    #all-months { break-before: page; border: none; }
     .table-box { overflow: visible; }
-    #month-table :is(td, th) { padding-block: .25em; }
-    .bench { align-items: start; padding: 0 0 8mm; }
-    .editor h3, .math h3 { font-size: 20pt; }
+    #month-table :is(td, th) { padding: .24em .32em; font-size: 10pt; line-height: 1.32; }
+
+    .bench { align-items: start; padding: 4mm 0 7mm; }
+    .print-link:not(:empty) { display: block; width: fit-content; margin-bottom: 6mm; font: 500 10pt var(--mono); }
+    #method-notes[open] { break-before: page; }
+    #method-notes :is(h3, code, a) { color: inherit; }
+    .editor h3, .ledger h3, .math h3 { font-size: 16pt; }
     .length-control { border: 0; }
-    .legend span { font-size: 9pt; }
-    .steps b { height: 46px; font-size: 18pt; background: none; }
-    .steps label[data-return] b { background: var(--blue); color: white; }
-    .ledger { padding: 6mm; border: 1px solid; mask: none; }
-    #verdict strong { font-size: 21pt; }
-    .ledger .different { border-left: 3px solid; }
-    #alternatives { grid-template-columns: repeat(4, 1fr); margin-block: 5mm; }
-    #alternatives [aria-pressed=true] { border-width: 2px; }
+    .trace { --level: 39px; --node: 23px; grid-template-columns: minmax(0, 1fr); margin-top: 6mm; }
+    .trace p { padding-bottom: 3mm; font-size: 12pt; }
+    .levels { display: flex; flex-wrap: wrap; gap: 2mm; font-size: 9pt; margin-bottom: 3mm; }
+    .levels i::before { content: "H "; font-weight: 700; color: inherit; }
+    .levels i:nth-child(2)::before { content: "R "; color: var(--out); }
+    .levels i:nth-child(3)::before { content: "N "; color: var(--not); }
+    .trace + .trace .levels { display: none; }
+    .steps { --node: 23px; }
+    .steps label:not(:has(:checked)) b { visibility: hidden; }
+    .steps b { font-size: 10pt; background: white; }
+    .steps path:not(.level, .out, .back, .before) { stroke: #131929; }
+    .steps [value=H]:checked + b { color: white; background: #131929; border-color: #131929; }
+    .steps [data-return] [value=H]:checked + b { background: white; color: var(--back); border-color: var(--back); }
+    .steps [value=N]:checked + b { border-width: 3px; }
+    .ledger { padding: 4mm; border: 1px solid; border-radius: 0; background: none; }
+    #verdict { min-height: 0; padding-block: 4mm; }
+    #verdict strong { font-size: 18pt; }
+    #verdict p, .ledger dl div, .ledger > p { font-size: 10pt; }
+    .ledger dl div { padding: 2mm 0; }
+    .ledger .different { color: var(--not); border-left: 2px solid; padding-left: 2mm; }
+    #alternatives { grid-template-columns: repeat(4, 1fr); margin-block: 3mm; }
+    #alternatives button { padding: 2mm; }
+    #alternatives code { font-size: 10pt; }
+    #alternatives [aria-pressed=true] { border: 2px solid; }
     .math, footer { padding-block: 5mm; }
+    footer::after { content: "fuadsn.github.io/between/"; font: 500 10pt var(--mono); }
+    .histogram { border-color: var(--soft); }
   }
 }

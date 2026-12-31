@@ -160,9 +160,11 @@ test("keyboard focus crosses to the other length button at 1 and 9 steps", async
   await expect(fewer).toBeFocused();
 
   // Editing a step at the limit must not pull focus out of the trace.
-  const last = page.locator("#trace-b select").last();
-  await last.focus();
-  await last.selectOption("N");
-  await expect(last).toHaveValue("N");
-  await expect(last).toBeFocused();
+  const last = page.getByRole("radiogroup", { name: "History B, step 9" });
+  await last.locator("input:checked").focus();
+  // WebKit stops at a group's ends. Move down through R instead of relying on wraparound.
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await expect(last.locator("input:checked")).toHaveValue("N");
+  await expect(last.locator("input:checked")).toBeFocused();
 });

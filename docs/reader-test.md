@@ -1,6 +1,8 @@
 # Does unfolding help readers reason about a fresh record?
 
-**Proposed screen. No sessions run or reader data collected.** Use paper for this comparison. Allow five minutes each for 12 technical readers unfamiliar with Between, this inference and the status updater.
+**Proposed study for the original edition.** This compares folded paper cards with a table. It does not evaluate the current interactive page. No sessions have been run or reader data collected.
+
+Allow five minutes each for 12 technical readers unfamiliar with Between, this inference and the status updater.
 
 ## Set up
 

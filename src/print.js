@@ -1,197 +1,162 @@
-import { compareHistories, fieldValue as value, labels, status, trips } from "./comparison.js";
+import { compareHistories, fieldValue, labels, status, traceSegments, trips } from "./comparison.js";
 
-const W = 1600, H = 1000, LEFT = 80, COLUMN = 720;
-const INK = "#201d19", BLUE = "#133bc2", RUST = "#9b361c", MUTED = "#4f5663";
-const SKY = "#dfe6f1", IVORY = "#fcfaf0", BUTTER = "#f4e1a4", LINE = "#18203138";
-const serif = (size, weight = 420, italic = "") => `${italic} ${weight} ${size}px Newsreader, Georgia, serif`;
-const sans = (size, weight = 480) => `${weight} ${size}px Schibsted, "Helvetica Neue", sans-serif`;
+const W = 1600, H = 1000, LEFT = 72, RIGHT = W - LEFT;
+const WHITE = "#fff", BLUE = "#86a9ff", GOLD = "#ffbd6b", RED = "#ff8f86";
+const MUTED = "#bdc3d0", LINE = "#353944", PANEL = "#0e1016";
+const sans = (size, weight = 500) => `${weight} ${size}px Schibsted, "Helvetica Neue", sans-serif`;
 const mono = size => `500 ${size}px Plex, monospace`;
 
 function pen(ctx) {
-  const write = (text, x, y, font, color = INK, align = "left", spacing = 0) => {
+  function write(text, x, y, font, color = WHITE, align = "left", tracking = 0) {
     ctx.font = font;
     ctx.fillStyle = color;
     ctx.textAlign = align;
-    ctx.letterSpacing = `${spacing}px`;
+    ctx.letterSpacing = `${tracking}px`;
+    ctx.wordSpacing = `${Math.max(0, -tracking * 1.65)}px`;
     ctx.fillText(text, x, y);
-    return ctx.measureText(text).width;
-  };
-  const wrap = (text, x, y, width, leading, font, color) => {
+  }
+  function wrap(text, x, y, width, font, leading) {
     ctx.font = font;
     ctx.letterSpacing = "0px";
+    ctx.wordSpacing = "0px";
     let line = "";
     for (const word of text.split(" ")) {
       if (line && ctx.measureText(`${line} ${word}`).width > width) {
-        write(line, x, y, font, color);
-        line = word;
+        write(line, x, y, font, MUTED);
         y += leading;
+        line = word;
       } else line = line ? `${line} ${word}` : word;
     }
-    write(line, x, y, font, color);
-    return y;
-  };
-  const rule = (x, y, x2, color = LINE, dash = []) => {
-    ctx.beginPath();
-    ctx.setLineDash(dash);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.5;
-    ctx.moveTo(x, y);
-    ctx.lineTo(x2, y);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  };
+    write(line, x, y, font, MUTED);
+  }
+  function rule(x, y, end) {
+    ctx.fillStyle = LINE;
+    ctx.fillRect(x, y, end - x, 1.5);
+  }
   return { write, wrap, rule };
 }
 
-/** One cobalt tape. Adjacent H cells fuse, so each ivory block is one stay in Helpful. */
-function strip(ctx, { write }, name, trace, steps, top) {
-  const n = trace.length, cell = COLUMN / Math.max(n, 5), tall = 88, inset = 7;
-  write(`Synthetic history ${name}`, LEFT, top - 34, sans(22, 620), INK, "left", -0.5);
-  write(trips(steps.length), LEFT + COLUMN, top - 32, serif(34, 440, "italic"), BLUE, "right", -1);
-  ctx.fillStyle = BLUE;
-  ctx.fillRect(LEFT, top, cell * n, tall);
-  for (let i = 0; i < n; i++) {
-    const letter = trace[i], x = LEFT + i * cell, opens = trace[i - 1] !== "H", closes = trace[i + 1] !== "H";
-    ctx.lineWidth = 1.5;
-    if (letter === "H") {
-      ctx.fillStyle = IVORY;
-      ctx.fillRect(x + (opens ? inset : 0), top + inset, cell - (opens ? inset : 0) - (closes ? inset : 0), tall - 2 * inset);
-      const index = steps.indexOf(i + 1);
-      if (index !== -1) {
-        ctx.fillStyle = BUTTER;
-        ctx.fillRect(x + inset, top - 22, cell - 2 * inset, 22);
-        write(`RETURN ${index + 1}`, x + cell / 2, top - 6, mono(cell < 90 ? 12 : 13), INK, "center");
-      }
-    } else if (letter === "N") {
-      ctx.fillStyle = IVORY;
-      ctx.fillRect(x + inset, top + inset, cell - 2 * inset, tall - 2 * inset);
-      ctx.strokeStyle = RUST;
-      ctx.strokeRect(x + inset + 5, top + inset + 5, cell - 2 * inset - 10, tall - 2 * inset - 10);
-      ctx.strokeRect(x + inset + 9, top + inset + 9, cell - 2 * inset - 18, tall - 2 * inset - 18);
-    } else {
-      ctx.setLineDash([5, 5]);
-      ctx.strokeStyle = "#ffffffa6";
-      ctx.strokeRect(x + inset + 1, top + inset + 1, cell - 2 * inset - 2, tall - 2 * inset - 2);
-      ctx.setLineDash([]);
+/** Scale the lab's curves to the image, keeping the weight of the lines constant. */
+function history(ctx, { write, rule }, name, trace, steps, top) {
+  const left = 248, right = 818, cell = (right - left) / trace.length;
+  const x = i => left + i * cell, y = level => top + 18 + level * 54;
+  write(`History ${name}`, LEFT, top, sans(26, 700), WHITE, "left", -.8);
+  write(trips(steps.length), right, top, sans(26, 750), GOLD, "right", -.8);
+  Object.values(status).forEach((label, i) => {
+    write(label, LEFT, y(i + .5) + 6, sans(17), MUTED, "left", -.3);
+    rule(left, y(i + .5), right);
+  });
+  const segments = traceSegments(trace, steps);
+  for (const { x0, y0, x1, y1, midpoint, kind } of segments) {
+    ctx.beginPath();
+    ctx.moveTo(x(x0), y(y0));
+    ctx.bezierCurveTo(x(midpoint), y(y0), x(midpoint), y(y1), x(x1), y(y1));
+    ctx.lineWidth = 4;
+    ctx.setLineDash(kind === "before" ? [3, 6] : []);
+    ctx.strokeStyle = { on: WHITE, out: BLUE, back: GOLD, before: MUTED }[kind];
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  for (const { to, x1, y1, kind } of segments) {
+    const cx = x(x1), cy = y(y1);
+    const color = { H: kind === "back" ? GOLD : WHITE, R: BLUE, N: RED }[to];
+    ctx.fillStyle = to === "H" ? color : "#000";
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 20, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.stroke();
+    if (to === "N" || kind === "back") {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 16, 0, 2 * Math.PI);
+      ctx.strokeStyle = to === "N" ? RED : "#000";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
     }
-    write(letter, x + cell / 2, top + tall / 2 + 16, sans(44, 640), { H: BLUE, N: RUST, R: "#dbe4ff" }[letter], "center");
-    write(i + 1, x + cell / 2, top + tall + 23, mono(14), MUTED, "center");
+    write(to, cx, cy + 7, sans(20, 750), to === "H" ? "#000" : color, "center");
+    write(x1 + .5, cx, top + 198, mono(15), MUTED, "center");
   }
 }
 
-function receipt(ctx, { write, wrap, rule }, tale) {
-  const { first, second, changed, steps } = tale;
-  const wide = 640, tall = 750, pad = 40, right = wide - pad, middle = right - 192;
-  ctx.save();
-  ctx.translate(884, 142);
-  ctx.rotate(-0.014);
+function fields(ctx, { write, wrap, rule }, tale) {
+  const left = 918, right = RIGHT - 38, middle = right - 190;
+  ctx.fillStyle = PANEL;
   ctx.beginPath();
-  for (let x = 8; x < wide; x += 12) ctx.arc(x, 0, 3.5, Math.PI, 0, true);
-  ctx.lineTo(wide, tall);
-  for (let x = wide - 8; x > 0; x -= 12) ctx.arc(x, tall, 3.5, 0, Math.PI, true);
-  ctx.closePath();
-  ctx.shadowColor = "#0e204d33";
-  ctx.shadowBlur = 34;
-  ctx.shadowOffsetX = 6;
-  ctx.shadowOffsetY = 16;
-  ctx.fillStyle = IVORY;
+  ctx.roundRect(left - 38, 150, RIGHT - left + 38, 730, 28);
   ctx.fill();
-  ctx.shadowColor = "transparent";
-
-  write("SAVED FIELDS", pad, 56, mono(15), INK, "left", 1.4);
-  ctx.fillStyle = INK;
-  for (let i = 0; i < 22; i++) ctx.fillRect(right - 4 * i - 1.5, 43, 1.5, 14);
-  write(tale.verdict, pad - 2, 116, serif(47, 440), changed.length ? RUST : BLUE, "left", -1.9);
-  wrap(tale.detail, pad, 152, wide - 2 * pad, 25, sans(18.5), INK);
-
-  write("A", middle, 221, mono(15), MUTED, "right");
-  write("B", right, 221, mono(15), MUTED, "right");
-  rule(pad, 234, right, LINE, [3, 3]);
+  write("What the file saves", left, 212, sans(24, 650), WHITE, "left", -.7);
+  write(tale.verdict, left, 277, sans(47, 820), tale.changed.length ? RED : WHITE, "left", -1.8);
+  wrap(tale.detail, left, 319, right - left, sans(20), 28);
+  write("A", middle, 405, mono(17), MUTED, "right");
+  write("B", right, 405, mono(17), MUTED, "right");
   Object.keys(labels).forEach((key, i) => {
-    const y = 234 + i * 48, differs = changed.includes(key), color = differs ? RUST : INK;
-    if (differs) {
-      ctx.fillStyle = BUTTER;
-      ctx.fillRect(pad - 12, y + 1, wide - 2 * pad + 24, 46);
+    const top = 420 + i * 48, changed = tale.changed.includes(key);
+    const color = changed ? RED : WHITE;
+    rule(left, top, right);
+    if (changed) {
+      ctx.fillStyle = color;
+      ctx.fillRect(left - 16, top + 8, 3, 32);
     }
-    write(labels[key], pad, y + 30, sans(18.5, differs ? 620 : 480), color, "left", -0.2);
-    write(value(first[key]), middle, y + 30, mono(15.5), color, "right");
-    write(value(second[key]), right, y + 30, mono(15.5), color, "right");
-    rule(pad, y + 48, right);
+    write(labels[key], left, top + 31, sans(19, changed ? 650 : 500), changed ? color : MUTED, "left", -.3);
+    write(fieldValue(tale.first[key]), middle, top + 31, sans(18, 620), color, "right", -.4);
+    write(fieldValue(tale.second[key]), right, top + 31, sans(18, 620), color, "right", -.4);
   });
-
-  write("Returns to Helpful", pad, 622, sans(18.5, 620), INK, "left", -0.2);
-  write("NOT A SAVED FIELD", pad, 648, mono(13), RUST, "left", 1.1);
-  steps.forEach((list, i) => write(list.length, i ? right : middle, 652, serif(58, 420), BLUE, "right", -2));
-  rule(pad, 676, right, LINE, [3, 3]);
-  wrap("First and latest skip Needs More Ratings. A dash means there’s no entry.", pad, 705, wide - 2 * pad, 21, sans(15), MUTED);
-  ctx.restore();
+  rule(left, 756, right);
+  wrap("First and latest decisions skip Needs More Ratings. A dash means there’s no entry.", left, 806, right - left, sans(18), 25);
 }
 
-/**
- * Draw two synthetic histories and the seven fields each would leave behind.
- * @param {string} a History A @param {string} b History B, the same length as A
- * @returns {Promise<Blob>} A 1600 × 1000 PNG
- */
+/** Save the selected pair, with its own share link, independently of screen size. */
 export async function comparisonPrint(a, b) {
   const tale = compareHistories(a, b);
-  const fonts = [serif(96), serif(96, 420, "italic"), sans(20), sans(20, 640), mono(15)];
+  const fonts = [sans(20), sans(80, 850), mono(17)];
   await Promise.all(fonts.map(font => document.fonts.load(font))).catch(() => {});
-
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d");
   const tools = pen(ctx), { write, rule } = tools;
-  ctx.fillStyle = SKY;
+  ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, W, H);
 
   ctx.save();
-  ctx.translate(LEFT - 7, 55);
-  ctx.fillStyle = INK;
-  ctx.fill(new Path2D("M7 9 18 5v24L7 34zm13-4 5 6v24l-5-6zm7 6 7-4v24l-7 4z"));
-  ctx.restore();
-  write("Between", LEFT + 39, 86, sans(33, 700), INK, "left", -2.2);
-  const tag = "HYPOTHETICAL HISTORIES";
-  ctx.font = mono(16);
-  ctx.letterSpacing = "1.4px";
-  const tagWidth = ctx.measureText(tag).width + 34;
-  ctx.fillStyle = BUTTER;
-  ctx.fillRect(W - LEFT - tagWidth, 56, tagWidth, 40);
-  write(tag, W - LEFT - 17, 82, mono(16), INK, "right", 1.4);
-
-  rule(LEFT, 163, LEFT + 34, INK);
-  write("X COMMUNITY NOTES  /  HISTORY LAB", LEFT + 48, 168, mono(15), INK, "left", 1.3);
-  let size = 96;
-  const spans = () => tale.head.map((line, i) => {
-    ctx.font = serif(size, 420, i ? "italic" : "");
-    ctx.letterSpacing = `${-0.048 * size}px`;
-    return ctx.measureText(line).width;
-  });
-  size = Math.floor(size * Math.min(1, (COLUMN + 30) / Math.max(...spans())));
-  tale.head.forEach((line, i) => write(line, LEFT - 4, 260 + i * 90, serif(size, 420, i ? "italic" : ""), INK, "left", -0.048 * size));
-  write(`Compare the seven fields saved after ${a.length} scoring ${a.length === 1 ? "run" : "runs"}.`, LEFT, 404, sans(20.5), INK, "left", -0.2);
-  write("A return means reaching Helpful again after leaving it.", LEFT, 433, sans(20.5), MUTED, "left", -0.2);
-
-  let x = LEFT;
-  for (const [letter, color] of [["H", BLUE], ["R", MUTED], ["N", RUST]]) {
-    ctx.setLineDash(letter === "R" ? [3, 3] : []);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(x + 0.75, 470.75, 25, 27);
-    ctx.setLineDash([]);
-    write(letter, x + 13, 490, mono(16), color, "center");
-    const name = letter === "R" ? `${status.R} (NMR)` : status[letter];
-    x += 36 + write(name, x + 36, 491, sans(17.5), INK, "left", -0.2) + 30;
+  ctx.translate(LEFT, 50);
+  const gradient = ctx.createLinearGradient(0, 4, 0, 28);
+  gradient.addColorStop(.2, BLUE);
+  gradient.addColorStop(.8, GOLD);
+  ctx.strokeStyle = gradient;
+  ctx.lineWidth = 3;
+  ctx.stroke(new Path2D("M5 4.5A11.9 11.9 0 1 1 5 27.5"));
+  ctx.strokeStyle = ctx.fillStyle = WHITE;
+  ctx.fillRect(3.5, 5, 3, 22);
+  for (const y of [4.5, 27.5]) {
+    ctx.beginPath();
+    ctx.arc(5, y, 4.5, 0, Math.PI * 2);
+    ctx.fill();
   }
+  ctx.restore();
+  write("Between", LEFT + 33, 78, sans(32, 800), WHITE, "left", -1.9);
+  write("X’s Community Notes  /  History lab", RIGHT, 76, sans(23, 600), MUTED, "right", -.6);
+  rule(LEFT, 114, RIGHT);
 
-  strip(ctx, tools, "A", a, tale.steps[0], 574);
-  strip(ctx, tools, "B", b, tale.steps[1], 776);
-  receipt(ctx, tools, tale);
+  let size = 84;
+  ctx.font = sans(size, 850);
+  ctx.letterSpacing = `${-size * .037}px`;
+  ctx.wordSpacing = `${size * .037 * 1.65}px`;
+  const longest = Math.max(...tale.head.map(line => ctx.measureText(line).width));
+  size = Math.floor(size * Math.min(1, 742 / longest));
+  tale.head.forEach((line, i) =>
+    write(line, LEFT - 3, 219 + i * 88, sans(size, 850), i ? GOLD : WHITE, "left", -size * .037));
+  const histories = a === b ? "One invented history" : "Two invented histories, each";
+  write(`${histories} with ${a.length} scoring ${a.length === 1 ? "run" : "runs"}.`, LEFT, 360, sans(22), MUTED);
+  write("Gold circles mark returns to Helpful.", LEFT, 393, sans(22), MUTED);
 
-  rule(LEFT, 922, W - LEFT);
-  write("Independent study · Synthetic examples · No affiliation with X", LEFT, 960, sans(17.5), INK, "left", -0.2);
-  write(`fuadsn.github.io/between/#lab/${a}/${b}`, W - LEFT, 960, mono(17), INK, "right", 0.4);
-
+  history(ctx, tools, "A", a, tale.steps[0], 456);
+  history(ctx, tools, "B", b, tale.steps[1], 704);
+  fields(ctx, tools, tale);
+  rule(LEFT, 927, RIGHT);
+  write("Independent research by Fuad · No affiliation with X", LEFT, 971, sans(19), MUTED);
+  write(`fuadsn.github.io/between/#lab/${a}/${b}`, RIGHT, 970, mono(18), WHITE, "right");
   return new Promise((resolve, reject) => {
     canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("PNG export failed")), "image/png");
   });

@@ -1,5 +1,6 @@
 import cohort from "../data/cohort.json" with { type: "json" };
 import { save } from "./download.js";
+import { bindSkyline } from "./skyline.js";
 
 const { months } = cohort;
 // Fix the vertical scale across months. Round up to a whole block of marks.
@@ -11,46 +12,29 @@ const monthName = (month, size = "long") => new Date(`${month}-01T00:00:00Z`)
   .toLocaleDateString("en-US", { month: size, year: "numeric", timeZone: "UTC" });
 const get = id => document.getElementById(id);
 const forcedColors = matchMedia("(forced-colors: active)");
+const paper = matchMedia("print");
 
 // tools/inspect_times.py checked all 202,709 matching endpoints. Every row
 // has first = latest < current score. A build test guards both identities.
 const clocks = {
   latest: {
     count: () => 0,
-    caption: "have a later non-NMR time",
-    detail: "This clock skips Needs More Ratings (NMR). It advances on a flip between Helpful and Not Helpful. A trip through NMR can leave it untouched.",
+    caption: "had a later decision",
+    detail: "This clock skips Needs More Ratings. It advances only on a flip between Helpful and Not Helpful, so a trip through Needs More Ratings can leave it untouched.",
   },
   change: {
     count: day => day.laterChange,
+    color: "#ffbd6b",
     caption: "changed later",
     detail: "The last switch came after the first Helpful. Under the published rules, those notes must have left Helpful and returned.",
   },
   score: {
     count: day => day.bothHelpful,
+    color: "#fff",
     caption: "were scored again",
     detail: "This clock moves at every scoring update, even when the label stays the same. A later score alone tells us nothing about a return.",
   },
 };
-
-function populateTable() {
-  const table = get("month-table");
-  const columns = ["total", "firstHelpful", "bothHelpful", "laterChange"];
-  function addRow(body, title, m) {
-    const row = body.insertRow();
-    const header = document.createElement("th");
-    header.scope = "row";
-    header.textContent = title;
-    row.append(header);
-    for (const key of columns) row.insertCell().textContent = number(m[key]);
-    row.insertCell().textContent = percent(m.laterChange, m.bothHelpful);
-  }
-  const totals = Object.fromEntries(columns.map(key => [key, 0]));
-  for (const m of months) {
-    addRow(table.tBodies[0], monthName(m.month, "short"), m);
-    for (const key of columns) totals[key] += m[key];
-  }
-  addRow(table.tFoot, "All", totals);
-}
 
 function download() {
   const header = ["written_utc", "total", "firstHelpful", "bothHelpful", "laterChange",
@@ -60,7 +44,8 @@ function download() {
   save(new Blob([csv], { type: "text/csv;charset=utf-8" }), `between-months-${cohort.snapshot}.csv`);
 }
 
-function plot(canvas, days, clock, selection) {
+function plot(canvas, days, clock, selection, printing = paper.matches) {
+  if (canvas.hidden) return;
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
   if (!height || !width) return;
@@ -72,7 +57,9 @@ function plot(canvas, days, clock, selection) {
     canvas.height = h;
   }
   const context = canvas.getContext("2d");
-  const highContrast = forcedColors.matches;
+  const highContrast = forcedColors.matches || printing;
+  const highlight = printing ? "#8d4300" : highContrast ? "Highlight" : clock.color;
+  const base = printing ? "#62708a" : highContrast ? "CanvasText" : "#5e6c92";
   const cell = w / days.length;
   // Each row contains five notes. Keep all marks inside their creation day.
   const dx = cell * .86 / 5;
@@ -83,19 +70,17 @@ function plot(canvas, days, clock, selection) {
     const selected = day.day === selection;
     const count = clock.count(day);
     if (selected) {
-      context.fillStyle = "#163cb51b";
+      context.fillStyle = printing ? "#e8eaf2" : "#ffffff1f";
       context.fillRect(x, 0, cell, h);
     }
     for (let i = 0; i < day.bothHelpful; i++) {
       const marked = i < count;
       const cx = x + cell * .07 + dx * (i % 5 + .5);
       const cy = h - (Math.floor(i / 5) + .5) * dy;
-      // A dark broad dash vs a smaller, lighter one survives grayscale.
+      // A broad bright dash against a smaller, dimmer one survives grayscale.
       const sw = Math.max(1, dx * (marked ? .82 : .7));
       const sh = Math.max(1, dy * (marked ? .76 : highContrast ? .27 : .53));
-      context.fillStyle = marked
-        ? (highContrast ? "Highlight" : "#133bc2")
-        : (highContrast ? "CanvasText" : "#8b826f");
+      context.fillStyle = marked ? highlight : base;
       context.fillRect(cx - sw / 2, cy - sh / 2, sw, sh);
     }
   }
@@ -139,7 +124,9 @@ export function bindData(edited) {
   }
 
   function updateClock() {
-    clock = clocks[fieldset.querySelector(":checked").value];
+    const { value } = fieldset.querySelector(":checked");
+    clock = clocks[value];
+    fieldset.parentElement.dataset.clock = value;
     const n = clock.count(current);
     get("chart-rate").textContent = percent(n, current.bothHelpful);
     get("chart-current").textContent = number(n);
@@ -163,6 +150,7 @@ export function bindData(edited) {
     next.disabled = index === months.length - 1;
     if ((focus === prev || focus === next) && focus.disabled) month.focus({ preventScroll: true });
     get("month-label").textContent = monthName(key);
+    skyline?.select(key);
     const [total, first, both] = get("funnel").querySelectorAll("b");
     total.textContent = number(current.total);
     first.textContent = number(current.firstHelpful);
@@ -198,6 +186,26 @@ export function bindData(edited) {
     updateDay();
   }
 
+  // Canvas can be unavailable even when scripts run. Keep the same day
+  // control, readings, table and CSV in that case, without an empty plot.
+  const skyline = bindSkyline(months, {
+    name: key => monthName(key, "short"),
+    pick(key) {
+      get("clock-change").checked = true;
+      changeMonth(key);
+    },
+  });
+  if (!skyline) get("skyline").hidden = true;
+  canvas.hidden = !canvas.getContext("2d");
+  if (canvas.hidden && !document.createElement("canvas").getContext("2d")) get("save-print").hidden = true;
+  canvas.addEventListener("contextlost", () => {
+    canvas.hidden = true;
+    endHover();
+  });
+  canvas.addEventListener("contextrestored", () => {
+    canvas.hidden = false;
+    updateDay();
+  });
   month.replaceChildren(...months.map(({ month }) => new Option(monthName(month), month)));
   month.onchange = () => changeMonth(month.value);
   prev.onclick = () => changeMonth(months[month.selectedIndex - 1].month);
@@ -233,7 +241,7 @@ export function bindData(edited) {
   day.onpointerleave = day.onkeydown = endHover;
   get("data").querySelector("[data-share]").addEventListener("click", endHover);
   day.addEventListener("pointermove", e => {
-    if (e.pointerType !== "mouse" || e.buttons) return;
+    if (canvas.hidden || e.pointerType !== "mouse" || e.buttons) return;
     // Safari repeats the last move when the page scrolls under a still mouse.
     if (!mouse || (e.clientX === mouse.clientX && e.clientY === mouse.clientY)) return;
     const r = day.getBoundingClientRect();
@@ -245,7 +253,9 @@ export function bindData(edited) {
   });
   window.addEventListener("pointermove", e => { mouse = e; }); // Runs after the slider's.
   for (const target of document.querySelectorAll("[data-month]")) {
-    target.onclick = () => {
+    target.onclick = event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
       get("clock-change").checked = true;
       changeMonth(target.dataset.month);
       month.focus({ preventScroll: true });
@@ -254,8 +264,16 @@ export function bindData(edited) {
   }
   get("download").onclick = download;
   set("2024-09");
-  populateTable();
   new ResizeObserver(updateDay).observe(canvas);
   forcedColors.addEventListener("change", updateDay);
+  // Printing can snapshot before the next animation frame. Draw immediately,
+  // using the committed selection even if the pointer is previewing another day.
+  window.addEventListener("beforeprint", () => {
+    endHover();
+    cancelAnimationFrame(frame);
+    plot(canvas, current.days, clock, selected, true);
+  });
+  window.addEventListener("afterprint", updateDay);
+  paper.addEventListener("change", updateDay);
   return { set, state };
 }

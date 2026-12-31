@@ -1,34 +1,41 @@
 <section id="lab" class="chapter" aria-labelledby="lab-heading" tabindex="-1">
-  <div class="chapter-inner">
-    <p class="eyebrow"><span>02</span>History lab</p>
+  <div class="frame">
     <div class="chapter-head">
-      <h2 id="lab-heading">How many<br><em>returns?</em></h2>
+      <noscript><span id="lab/HHHRH/HRHRH"></span></noscript>
+      <h2 id="lab-heading">
+        <span id="example-title">One return <span class="back">or two?</span></span>
+        <span id="custom-title" hidden>How many <span class="back">returns?</span></span>
+      </h2>
       <div class="prose">
-        <p>Two invented histories can leave the same seven fields. Change a letter to see what the record remembers.</p>
-        <p>Each step is a scoring run. Both notes start in Needs More Ratings. Solid squares mark returns to Helpful. Steps show order, never time away.</p>
+        <p>Two invented histories can have different numbers of returns and still match on all seven fields we checked. <span class="return-key">Gold circles mark returns to Helpful.</span></p>
+        <p>Both notes start in Needs More Ratings. Each step is a scoring run. <span class="edit-hint">Pick a dot or use the arrow keys to change a status.</span></p>
       </div>
     </div>
+    <noscript>
+      <div class="prose">
+        <p><b>A: HHHRH</b> returns at step 5. <b>B: HRHRH</b> returns at steps 3 and 5. H means Helpful and R means Needs More Ratings.</p>
+        <p>Both save Helpful at step 1 for the first and latest decisions. The last score and last change are both at step 5, with Helpful as the final status. The file can’t tell the histories apart.</p>
+        <p><a href="https://github.com/fuadsn/between/blob/main/docs/invariants.md">Read the proof and its limits</a>. Enable JavaScript to edit histories, explore days or run the checks offline.</p>
+      </div>
+    </noscript>
     <div class="bench">
       <div class="editor">
         <div class="editor-heading">
-          <h3>Possible histories</h3>
+          <h3>History lab</h3>
           <div class="length-control">
             <button id="shorten" type="button" aria-label="Remove last step"><svg aria-hidden="true"><use href="#minus"/></svg></button>
             <span id="step-count">5 steps</span>
             <button id="lengthen" type="button" aria-label="Add a step"><svg aria-hidden="true"><use href="#plus"/></svg></button>
           </div>
         </div>
-        <div class="legend">
-          <span><b>H</b> Helpful</span>
-          <span><b>R</b> Needs More Ratings (NMR)</span>
-          <span><b>N</b> Not Helpful</span>
-        </div>
         <div class="trace" id="trace-a">
           <p>History A <span></span></p>
+          <div class="levels" aria-hidden="true"><i>Helpful</i><i>Needs More Ratings</i><i>Not Helpful</i></div>
           <div class="steps"></div>
         </div>
         <div class="trace" id="trace-b">
           <p>History B <span></span></p>
+          <div class="levels" aria-hidden="true"><i>Helpful</i><i>Needs More Ratings</i><i>Not Helpful</i></div>
           <div class="steps"></div>
         </div>
         <button id="view-fields" type="button" aria-controls="fields">
@@ -38,11 +45,11 @@
           <button class="primary" type="button" id="try-control"><span>Try Not Helpful</span><svg aria-hidden="true"><use href="#arrow"/></svg></button>
           <button class="inline-link" type="button" id="reset">Reset</button>
         </div>
-        <p id="lab-hint">Replace the R at step 2 in History B with an N.</p>
+        <p id="lab-hint">Move step 2 in History B from R to N.</p>
       </div>
       <div class="saved">
         <div class="ledger">
-          <h3 id="saved-heading" tabindex="-1">Saved fields</h3>
+          <h3 id="saved-heading" tabindex="-1">What the file saves</h3>
           <div id="verdict" role="status" aria-atomic="true">
             <strong id="match-title"></strong>
             <p id="match-detail"></p>
@@ -52,6 +59,7 @@
         </div>
       </div>
     </div>
+    <a class="print-link" id="print-lab" href="#lab"></a>
     <details class="foldout" id="fits">
       <summary>What else fits History A?</summary>
       <p class="prose" id="fit-count"></p>
@@ -69,7 +77,7 @@
       <div class="math">
         <div class="prose">
           <h3>One more step, twice as many paths.</h3>
-          <p>Start with the five-step example. Both non-NMR fields say Helpful at step 1. The last status change is a return to Helpful at the final step.</p>
+          <p>In the five-step example, the first and latest decisions outside Needs More Ratings (NMR) both say Helpful at step 1. The last status change is a return to Helpful at the final step.</p>
           <p>The previous step must be R. Every step between the first H and that R can independently be H or R. An N would move the latest non-NMR timestamp.</p>
           <p>That leaves <strong>2<sup>n − 3</sup></strong> histories for <em>n</em> steps. These are mathematical possibilities under the updater. Nothing here assigns odds to them.</p>
         </div>

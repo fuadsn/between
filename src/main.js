@@ -1,5 +1,5 @@
 import { bindChecks } from "./checks.js";
-import { bindPull } from "./pull.js";
+import { bindStory } from "./story.js";
 import { readLink, writeLink } from "./link.js";
 import { bindData } from "./data.js";
 import { bindLab } from "./lab.js";
@@ -7,10 +7,9 @@ import { comparisonPrint } from "./print.js";
 import { save } from "./download.js";
 
 const get = id => document.getElementById(id);
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
-// Minimum font size and text-only zoom can enlarge the print on a ticket
-// without changing the viewport. Observe a sample that never changes layout.
+// Text-only zoom can enlarge the type without changing the viewport.
+// Observe a sample that never changes the surrounding layout.
 const measure = document.querySelector(".type-measure");
 function fitText() {
   const root = document.documentElement;
@@ -37,91 +36,11 @@ function remember(state) {
   }
 }
 
-function bindRecord() {
-  const opening = get("record");
-  const ticket = opening.querySelector(".artifact");
-  const button = get("pull");
-  const grip = button.querySelector(".grip span");
-  const message = get("record-answer");
-  const title = opening.querySelector(".discovery strong");
-  const subtitle = opening.querySelector(".discovery span");
-  const labels = ["Pull or tap", "Pull or tap again", "Fold back"];
-  const result = "1,332 of 6,345 have a later status change. Under X’s published rules each left Helpful and returned at least once. Time away is unknown.";
-  const examples = "Two invented histories: H H H R H has one return. H R H R H has two. H means Helpful; R means Needs More Ratings. Both save the same seven fields.";
-  const finding = ["1,332 left and came back.", "An inference from X’s published scoring code."];
-  const alternative = ["One return or two?", "Both examples save the same seven fields."];
-  let frame, position = 0, second = false;
-
-  function paint(p) {
-    const n = Math.min(2, Math.max(0, p));
-    position = n;
-    opening.style.setProperty("--a", Math.min(1, n));
-    opening.style.setProperty("--b", Math.max(0, n - 1));
-    if (second !== (n > 1.52)) {
-      second = !second;
-      [title.textContent, subtitle.textContent] = second ? alternative : finding;
-    }
-  }
-
-  function keepInView() {
-    // Only scroll after a committed pull, never while the paper is in hand.
-    const box = button.getBoundingClientRect();
-    const viewport = window.visualViewport?.height ?? innerHeight;
-    if (box.bottom > viewport && ticket.getBoundingClientRect().top < viewport) {
-      const amount = Math.min(box.bottom - viewport + 20, Math.max(0, box.top - 14));
-      if (amount > 0) window.scrollBy({ top: amount, behavior: reduced.matches ? "instant" : "smooth" });
-    }
-  }
-  function settle(step, changed) {
-    cancelAnimationFrame(frame);
-    const start = performance.now();
-    const from = position;
-    const ms = Math.min(420, 140 + Math.abs(step - from) * 170);
-    const complete = () => {
-      if (changed && step > 0 && !ticket.classList.contains("held")) keepInView();
-    };
-    if (reduced.matches || Math.abs(from - step) < .002) {
-      paint(step);
-      // No animation to wait for. Keep a second key press from cancelling
-      // the visibility adjustment for a stamp that just moved out of view.
-      complete();
-      return;
-    }
-    function next(now) {
-      const t = Math.max(0, Math.min(1, (now - start) / ms));
-      paint(from + (step - from) * (1 - (1 - t) ** 4));
-      if (t < 1) frame = requestAnimationFrame(next);
-      else complete();
-    }
-    frame = requestAnimationFrame(next);
-  }
-
-  opening.dataset.step = "0";
-  return bindPull(button, {
-    travel: () => 2 * opening.querySelector(".clue .reveal").offsetHeight,
-    preview(p) {
-      cancelAnimationFrame(frame);
-      if (!reduced.matches) paint(p);
-      ticket.classList.add("held");
-    },
-    commit(step) {
-      ticket.classList.remove("held");
-      const changed = step !== +opening.dataset.step;
-      settle(step, changed);
-      if (!changed) return;
-      opening.dataset.step = step;
-      remember({ section: "record", step });
-      grip.textContent = labels[step];
-      message.textContent = step === 0 ? "Folded. First decision and last recorded status: Helpful." :
-        step === 1 ? result : `${result} ${examples}`;
-      const link = opening.querySelector(".colophon a");
-      link.lastChild.textContent = step === 2 ? "Test both histories" : "Explore the data";
-      link.href = step === 2 ? "#lab/HHHRH/HRHRH" : "#data";
-    },
-  });
-}
-
 const method = get("method");
+// The same source notes work as a native disclosure in the script-free edition.
+const notes = get("method-notes");
+method.append(notes.querySelector(".method-body"));
+notes.remove();
 bindChecks(get("checks"));
 for (const opener of document.querySelectorAll("[data-method]")) {
   opener.addEventListener("click", () => {
@@ -142,9 +61,65 @@ method.addEventListener("click", e => {
   if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) method.close();
 });
 
-const record = bindRecord();
+const story = bindStory();
 const data = bindData(remember);
 const lab = bindLab(remember);
+
+// Tab may expose a sliver of a radio or leave the ZIP chooser behind the
+// sticky header. After native focus scrolling, reveal the visible choice and
+// its reading. Keep the scroll inside the dialog while it's open.
+function revealControl({ target }) {
+  if (!target.matches(":is(a,button,summary,input,select):focus-visible")) return;
+  requestAnimationFrame(() => {
+    if (target !== document.activeElement) return;
+    const dialog = target.closest("dialog");
+    const header = dialog?.querySelector("header").getBoundingClientRect().bottom ?? 0;
+    const group = target.closest(".clocks, [role=radiogroup], .plot, .zip-actions label") ?? target;
+    const reading = target.id === "day" ? get("day-result") : target.id === "arch" ? get("skyline").querySelector(".peek") : group;
+    const top = group.getBoundingClientRect().top - header - 8;
+    const bottom = reading.getBoundingClientRect().bottom - innerHeight + 8;
+    if (bottom > 0 || top < 0) {
+      (dialog ?? window).scrollBy({ top: bottom > 0 ? bottom : top, behavior: "instant" });
+    }
+  });
+}
+for (const region of [get("data"), get("lab"), method.querySelector(".method-body")]) {
+  region.addEventListener("focusin", revealControl);
+}
+
+const site = document.querySelector('link[rel="canonical"]').href;
+function shareUrl(section) {
+  const state = (section === "lab" ? lab : data).state();
+  return site + writeLink({ section, ...state });
+}
+
+function printLinks() {
+  for (const section of ["lab", "data"]) {
+    const link = get(`print-${section}`);
+    link.href = shareUrl(section);
+    link.textContent = link.href.slice("https://".length);
+  }
+}
+
+// The print layout is shorter. Browsers can clamp scrollY to the last print
+// page before the media change fires. Remember the last *painted* screen
+// position; Chromium can dispatch that clamp's scroll event upon returning.
+const printMedia = matchMedia("print");
+let readingPosition = scrollY;
+function rememberPosition() {
+  if (!printMedia.matches) readingPosition = scrollY;
+}
+window.addEventListener("beforeprint", () => {
+  rememberPosition();
+  printLinks();
+});
+window.addEventListener("scroll", () => {
+  requestAnimationFrame(rememberPosition);
+}, { passive: true });
+printMedia.addEventListener("change", () => {
+  if (printMedia.matches) printLinks();
+  else scrollTo({ top: readingPosition, behavior: "instant" });
+});
 
 const printButton = get("save-print");
 printButton.addEventListener("click", async () => {
@@ -166,17 +141,30 @@ function follow() {
   for (const reset of clearShare.values()) reset();
   const target = readLink(location.hash);
   if (!target) return;
+  if (target.section === "record") {
+    // Each beat now occupies a screen. Start the tab order at this heading,
+    // so Tab at #record/2 goes to the clocks instead of back to the lead.
+    const heading = get("record").querySelectorAll(".beat :is(h1, h2)")[target.step];
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    story.go(target.step);
+    rememberPosition();
+    return;
+  }
   if (target.section === "lab") lab.set(target.a, target.b);
   if (target.section === "data") data.set(target.month, target.clock, target.day);
-  const el = get(target.section);
+  // A shared day or clock should land on that selection, past the month overview.
+  const el = get(target.section === "data" ? "calendar" : target.section);
   el.focus({ preventScroll: true });
-  el.scrollIntoView({ block: "start", behavior: "instant" });
-  if (target.section === "record") record.set(target.step);
+  const start = target.section === "lab" ? get("lab-heading") : el;
+  start.scrollIntoView({ block: "start", behavior: "instant" });
+  rememberPosition();
 }
 window.addEventListener("hashchange", follow);
 document.fonts.ready.then(follow);
 // A link to an already active experiment should restore it even after editing.
 document.addEventListener("click", event => {
+  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const anchor = event.target.closest("a");
   if (anchor && anchor.hash === location.hash && readLink(anchor.hash)) follow();
 });
@@ -198,8 +186,7 @@ for (const button of document.querySelectorAll("[data-share]")) {
   button.addEventListener("click", async () => {
     reset();
     const attempt = version;
-    const state = (section === "lab" ? lab : data).state();
-    const url = document.querySelector('link[rel="canonical"]').href + writeLink({ section, ...state });
+    const url = shareUrl(section);
     try {
       await navigator.clipboard.writeText(url);
       if (attempt !== version) return;

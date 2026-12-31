@@ -4,90 +4,106 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="{{policy}}">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f4e1a4">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Pull apart two Helpful stamps. See how 1,332 Community Notes show evidence of a return, and test which histories seven saved status fields can distinguish.">
-  <meta property="og:title" content="Between — Did it stay Helpful?">
+  <meta name="description" content="Of 6,345 Community Notes written in September 2024 with Helpful at both ends of X’s record, 1,332 changed status later. Under X’s published rules, that implies a return.">
+  <meta property="og:title" content="1,332 Community Notes show signs of a return to Helpful">
   <meta property="og:type" content="website">
-  <meta property="og:description" content="Of 6,345 Community Notes with Helpful at both ends, 1,332 show evidence of a return. Check the inference against X’s published code.">
+  <meta property="og:description" content="6,345 notes written in September 2024 read Helpful first and last. See how one timestamp and X’s published rules reveal a return.">
   <meta property="og:url" content="https://fuadsn.github.io/between/">
   <meta property="og:image" content="https://fuadsn.github.io/between/social.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Between. Two Helpful stamps with the question ‘Did it stay?’ in the gap. For 6,345 Community Notes written in September 2024, the first decision and last recorded status were both Helpful.">
+  <meta property="og:image:alt" content="September 2024: 1,332 of 6,345 Community Notes with matching Helpful endpoints left and came back, inferred under X’s published rules. Blue threads bend away from a straight line and return in gold.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://fuadsn.github.io/between/">
   <link rel="icon" href="data:image/svg+xml;base64,{{icon}}">
-  <title>Between — Did it stay Helpful?</title>
+  <title>Between · When Community Notes return to Helpful</title>
   <style>{{css}}</style>
 </head>
 <body id="top">
   {{symbols}}
   <span class="type-measure" aria-hidden="true">M</span>
-  <a href="#record" class="skip">Skip to the record</a>
+  <a href="#record" class="skip">Skip to the finding</a>
   <header class="mast frame">
     <a class="brand" href="#top"><svg aria-hidden="true"><use href="#logo"/></svg>Between</a>
     <nav aria-label="Sections">
-      <a href="#data">The data</a>
-      <a href="#lab">History lab</a>
-      <button type="button" id="method-open" data-method aria-haspopup="dialog">Method <svg aria-hidden="true"><use href="#plus"/></svg></button>
+      <a href="#data">Months</a>
+      <a href="#lab">Lab</a>
+      <noscript><a href="#method-notes">Method</a></noscript>
+      <button type="button" id="method-open" data-method aria-haspopup="dialog">Method</button>
     </nav>
   </header>
   <main>
-    <section class="opening" id="record" aria-labelledby="question" tabindex="-1">
-      <div class="frame composition">
-        <div class="opening-copy">
-          <p class="eyebrow introduction">X’s Community Notes</p>
-          <h1 id="question">Did it stay <em>Helpful?</em></h1>
-          <div class="discovery" aria-hidden="true">
-            <strong>1,332 left and came back.</strong>
-            <span>An inference from X’s published scoring code.</span>
-          </div>
-          <p class="lead">For 8,367 notes written in September&nbsp;2024, the first decision was Helpful. <b>6,345</b>&nbsp;also read Helpful in X’s export.</p>
-          <p id="record-answer" class="visually-hidden" role="status" aria-atomic="true"></p>
-        </div>
-        <div class="object-stage">
-          <div class="artifact">
-            <div class="ticket">
-              <div class="sheet start">
-                <span class="printed"><span>First decision</span><span>01</span></span>
-                <span class="ink">Helpful</span>
-              </div>
-              <div class="crease clue" aria-hidden="true">
-                <div class="reveal">
-                  <span class="printing">1,332 of 6,345 records</span>
-                  <strong>A later status change.</strong>
-                  <span>Time away: unknown.</span>
-                </div>
-              </div>
-              <div class="crease possibilities" aria-hidden="true">
-                <div class="reveal">
-                  <span class="printing">Two invented histories</span>
-                  <span class="sample"><span>1 return</span><i>H</i><i>H</i><i>H</i><i>R</i><i>H</i></span>
-                  <span class="sample"><span>2 returns</span><i>H</i><i>R</i><i>H</i><i>R</i><i>H</i></span>
-                  <span class="key">H = Helpful · R = Needs More Ratings</span>
-                </div>
-              </div>
-              <button class="sheet end" type="button" id="pull" aria-controls="record-answer" aria-describedby="instructions">
-                <span class="printed"><span>In the export</span><span>02</span></span>
-                <span class="ink">Helpful</span>
-                <span class="grip">
-                  <svg aria-hidden="true"><use href="#arrow"/></svg>
-                  <span>Pull or tap</span>
-                  <svg aria-hidden="true"><use href="#arrow"/></svg>
-                </span>
-              </button>
-            </div>
-            <span class="visually-hidden" id="instructions">Both statuses read Helpful. Tap or drag the lower stamp, or use the up and down arrow keys. Two steps reveal the evidence and a pair of invented histories. Escape folds the ticket.</span>
-          </div>
-        </div>
+    <section class="story" id="record" aria-labelledby="finding" tabindex="-1">
+      <div class="stage" aria-hidden="true">
+        <canvas></canvas>
+        <noscript>
+          <span id="record/0"></span>
+          <svg class="still" viewBox="0 0 1000 1000" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="light" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1000">
+                <stop stop-color="white"/><stop offset=".045" stop-color="#457cff"/>
+                <stop offset=".3" stop-color="#3b70ff"/><stop offset=".5" stop-color="#edeaff"/>
+                <stop offset=".7" stop-color="#ff8f1a"/><stop offset=".955" stop-color="#ffad37"/>
+                <stop offset="1" stop-color="white"/>
+              </linearGradient>
+            </defs>
+            <g stroke="url(#light)" stroke-width=".58">{{stillThreads}}</g>
+          </svg>
+        </noscript>
+        <i class="knot"></i><i class="knot"></i>
+        <p class="pole"><span>First decision</span> <b>Helpful</b></p>
+        <p class="pole"><span>Last status</span> <b>Helpful</b></p>
+        <p class="tally"><b>5,013</b> <span>show no later change</span></p>
+        <p class="caption">One note per thread. Pick one to see the day it was written.</p>
       </div>
-      <div class="frame colophon">
-        <a href="#data"><span class="ring"><svg class="down" aria-hidden="true"><use href="#arrow"/></svg></span>Explore the data</a>
-        <span class="edition">Status history <span>/</span> <time datetime="2026-12-30">30 Dec 2026</time></span>
+      <div class="beats">
+        <div class="beat">
+          <div class="words">
+            <p class="setup">6,345 Community Notes written in September 2024: Helpful&nbsp;first, Helpful&nbsp;last.</p>
+            <h1 id="finding"><span class="count">1,332</span> <span class="out">left Helpful</span> <span class="back">and came back.</span></h1>
+            <p>We infer each return from one timestamp and X’s published rules.</p>
+            <a class="onward" href="#record/2">How we know <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
+            <input id="thread-day" type="range" class="visually-hidden" min="1" max="30" value="1" aria-label="Day written in September 2024, UTC" hidden>
+          </div>
+        </div>
+        <div class="beat" id="file">
+          <div class="words">
+            <noscript><span id="record/1"></span></noscript>
+            <h2>Two decisions, one timestamp.</h2>
+            <p>For all 6,345 notes, X’s first and latest decisions both say Helpful at the same time.</p>
+            <p>Those fields skip Needs More Ratings. A note can lose Helpful, wait for more ratings and regain Helpful without changing either field.</p>
+          </div>
+        </div>
+        <div class="beat" id="clock">
+          <div class="words">
+            <noscript><span id="record/2"></span></noscript>
+            <h2>Which clock moved?</h2>
+            <p>All 6,345 end on Helpful. If the status changed later, the last switch was a return.</p>
+            <fieldset class="tell">
+              <legend>Notes with a time after first Helpful</legend>
+              <div class="readings">
+                <label><input type="radio" name="tell" value="latest"><span>Latest decision</span> <b>0</b></label>
+                <label><input type="radio" name="tell" value="change" checked><span>Last change</span> <b>1,332</b></label>
+                <label><input type="radio" name="tell" value="score"><span>Last score</span> <b>6,345</b></label>
+              </div>
+            </fieldset>
+            <p id="tell-note" role="status">Only this clock tracks every change of status.</p>
+            <noscript><p>The latest decision skips Needs More Ratings. The last score advances even if the status stays the same. Only the last change tracks a switch.</p></noscript>
+          </div>
+        </div>
+        <div class="beat" id="out">
+          <div class="words">
+            <h2>How many ever left?</h2>
+            <p>Of 8,367 September notes first rated Helpful, 2,022 ended on Needs More Ratings. Add the 1,332 inferred returns: at least 3,354 left.</p>
+            <p class="sum"><b>40.1%</b> or more.</p>
+            <a class="onward" href="#lab/HHHRH/HRHRH">Can we count every return? <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
+          </div>
+        </div>
       </div>
     </section>
-    <noscript><p class="frame notice">The export records a later status change for 1,332 of those 6,345. Under the published updater they left Helpful and returned. Enable JavaScript to unfold the ticket, explore months and compare possible histories.</p></noscript>
     {{data}}
     {{lab}}
   </main>
@@ -96,7 +112,7 @@
       <span>Independent research by <a href="https://github.com/fuadsn">Fuad</a>. No affiliation with X.</span>
     </div>
     <nav aria-label="Project">
-      <button data-method type="button" aria-haspopup="dialog">Method <svg aria-hidden="true"><use href="#plus"/></svg></button>
+      <button data-method type="button" aria-haspopup="dialog">Method</button>
       <a href="https://github.com/fuadsn/between">Source <svg aria-hidden="true"><use href="#external"/></svg></a>
       <a href="#top" class="ring" aria-label="Back to top"><svg class="up" aria-hidden="true"><use href="#arrow"/></svg></a>
     </nav>

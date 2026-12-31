@@ -12,16 +12,14 @@ async function activate(page, selector) {
 async function expectArrival(page, section, hash) {
   await expect(page).toHaveURL(site + hash);
   await expect(page.locator(section)).toBeFocused();
-  await expect(page.locator(section).getByRole("heading").first()).toBeInViewport();
+  const marker = section === "#calendar" ? "#month-label" : section === "#lab" ? "#lab-heading" : section;
+  await expect(page.locator(marker)).toBeInViewport();
 }
 
 test("the record's comparison link moves focus to the lab; one Back undoes any number of edits", async ({ page }) => {
-  await page.goto(site);
-  await page.locator("#pull").focus();
-  await page.keyboard.press("End");
-  await expect(page).toHaveURL(`${site}#record/2`);
-
-  await activate(page, "#record .colophon a");
+  await page.goto(`${site}#record/2`);
+  await expect(page.locator("#record")).toHaveAttribute("data-step", "2");
+  await activate(page, '#record a[href="#lab/HHHRH/HRHRH"]');
   await expectArrival(page, "#lab", "#lab/HHHRH/HRHRH");
   await page.keyboard.press("Tab");
   await expect(page.locator("#lab :focus")).toBeInViewport();
@@ -32,8 +30,19 @@ test("the record's comparison link moves focus to the lab; one Back undoes any n
   await expect(page.locator("#lengthen")).toBeFocused();
 
   await page.goBack();
-  await expectArrival(page, "#record", "#record/2");
+  await expectArrival(page, "#clock h2", "#record/2");
   await expect(page.locator("#record")).toHaveAttribute("data-step", "2");
+});
+
+test("Tab from the shared explanation reaches the selected clock without leaving the explanation", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(site + "#record/2");
+  await expect(page.locator("#record")).toHaveAttribute("data-step", "2");
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".tell :checked")).toBeFocused();
+  await expect(page.locator(".tell :checked")).toBeInViewport({ ratio: .99 });
+  await expect(page.locator("#clock h2")).toBeInViewport();
+  await expect(page).toHaveURL(site + "#record/2");
 });
 
 test("deep links focus their section and a reload keeps the edited state", async ({ page }) => {
@@ -47,7 +56,7 @@ test("deep links focus their section and a reload keeps the edited state", async
       },
     },
     {
-      section: "#data", hash: "#data/2024-10", control: "#next-month", edited: "#data/2024-11",
+      section: "#calendar", hash: "#data/2024-10", control: "#next-month", edited: "#data/2024-11",
       restored: () => expect(page.locator("#month")).toHaveValue("2024-11"),
     },
   ];
@@ -69,31 +78,22 @@ test("deep links focus their section and a reload keeps the edited state", async
   }
 });
 
-test("unfolding by keyboard on a short phone keeps the whole lower stamp in view", async ({ page }) => {
+test("the story's clock selector stays in view with a keyboard on a short phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 667 });
-  await page.goto(site);
-  await page.evaluate(async () => { await document.fonts.ready; });
-  const pull = page.locator("#pull");
-  // Judge visibility only once the paper is fully open: it starts out in view.
-  const paper = () => pull.evaluate(el => {
-    const { top, bottom } = el.getBoundingClientRect();
-    const open = [...document.querySelectorAll("#record .crease")]
-      .reduce((sum, fold) => sum + fold.offsetHeight / fold.querySelector(".reveal").offsetHeight, 0);
-    return { open, visible: top >= 0 && bottom <= innerHeight };
-  });
-
   for (const reducedMotion of ["reduce", "no-preference"]) {
     await test.step(`motion: ${reducedMotion}`, async () => {
       await page.emulateMedia({ reducedMotion });
-      await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
-      await pull.evaluate(el => el.focus({ preventScroll: true }));
-      for (const open of [1, 2]) {
-        await page.keyboard.press("Enter");
-        await expect.poll(paper).toEqual({ open, visible: true });
-        await expect(pull).toBeFocused();
+      await page.goto(site);
+      await activate(page, ".beat:first-child .onward");
+      await expect(page.locator("#record")).toHaveAttribute("data-step", "2");
+      const selected = page.locator(".tell :checked");
+      await selected.focus();
+      for (const [key, value] of [["ArrowUp", "latest"], ["ArrowDown", "change"], ["ArrowDown", "score"]]) {
+        await page.keyboard.press(key);
+        await expect(selected).toBeFocused();
+        await expect(selected).toHaveValue(value);
+        await expect(selected).toBeInViewport({ ratio: .99 });
       }
-      await page.keyboard.press("Escape");
-      await expect.poll(async () => (await paper()).open).toBe(0);
     });
   }
 });
@@ -116,4 +116,39 @@ test("Verify lands on the checks; Escape returns to its button with the comparis
   await expect(opener).toBeInViewport();
   await expect(page).toHaveURL(site + hash);
   await expect(page.locator("#lab")).toHaveAttribute("data-b", "HNHRH");
+});
+
+test("Shift+Tab to Choose ZIP keeps the file control below the sticky method header", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto(site);
+  await activate(page, "#method-open");
+  await activate(page, "#recount summary");
+  const chooser = page.locator("#recount input");
+  await page.locator("#checks + .prose a").first().focus();
+  await chooser.evaluate(input => {
+    input.closest("dialog").scrollTop += input.getBoundingClientRect().top + 12;
+  });
+  await page.keyboard.press("Shift+Tab");
+  await expect(chooser).toBeFocused();
+  await expect.poll(() => chooser.evaluate(input => {
+    const header = input.closest("dialog").querySelector("header").getBoundingClientRect();
+    const button = input.closest("label").getBoundingClientRect();
+    return button.top >= header.bottom && button.bottom <= innerHeight;
+  })).toBe(true);
+});
+
+test("Tab brings a partially visible history choice fully into view", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(site + "#lab/HHHRH/HRHRH");
+  await expect(page.locator("#lab")).toBeFocused();
+  const choices = page.locator("#trace-b input:checked");
+  await choices.first().focus();
+  await choices.nth(1).evaluate(input => {
+    const { top, height } = input.getBoundingClientRect();
+    scrollBy({ top: top + height / 2 - innerHeight, behavior: "instant" });
+  });
+  await page.keyboard.press("Tab");
+  await expect(choices.nth(1)).toBeFocused();
+  await expect(choices.nth(1)).toBeInViewport({ ratio: .99 });
+  await expect(choices.nth(1).locator("..").locator("b")).toBeInViewport({ ratio: .99 });
 });

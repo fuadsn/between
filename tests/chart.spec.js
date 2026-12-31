@@ -73,6 +73,31 @@ test('keyboard day selection preserves the monthly denominator', async ({ page }
   }
 });
 
+test('Tab keeps the clock labels and day reading in view on short screens', async ({ page }) => {
+  for (const [width, height] of [[320, 480], [667, 375]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(new URL(`../dist/index.html#data/2024-12`, import.meta.url).href);
+    await expect(page.locator('#calendar')).toBeFocused();
+    await page.locator('#next-month').focus();
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#clock-change')).toBeFocused();
+    await expect(page.locator('.clocks')).toBeInViewport({ ratio: .99 });
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('#clock-score')).toBeFocused();
+    await expect(page.locator('[for=clock-score]')).toBeInViewport({ ratio: .99 });
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#day')).toBeFocused();
+    await expect(page.locator('#day')).toBeInViewport({ ratio: .99 });
+    await expect(page.locator('#day-result')).toBeInViewport({ ratio: .99 });
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#day-result')).toContainText('December 2');
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.locator('#clock-score')).toBeFocused();
+    await expect(page.locator('.clocks')).toBeInViewport({ ratio: .99 });
+    await page.goto('about:blank');
+  }
+});
+
 test('all months disclosure contains the full table', async ({ page }) => {
   const details = page.locator('details#all-months');
   if (!(await details.evaluate(element => element.open))) await details.locator('summary').click();
@@ -80,4 +105,209 @@ test('all months disclosure contains the full table', async ({ page }) => {
   await expect(table).toBeVisible();
   await expect(table.locator('tbody tr')).toHaveCount(28);
   await expect(page.locator('select#month option')).toHaveCount(28);
+});
+
+test('the chart readings, table and lab still work if the browser refuses canvas allocation', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+  await page.reload();
+  await page.locator('.mast a[href="#data"]').click();
+  await expect(page.locator('#skyline')).toBeHidden();
+  await page.locator('#month').selectOption('2024-12');
+  await expectChart(page, months.find(m => m.month === '2024-12'));
+  await expect(page.locator('#day')).toHaveCSS('opacity', '1');
+  await page.locator('#day').press('End');
+  await expect(page.locator('#day-result')).toContainText('December 31');
+  await page.locator('#all-months summary').click();
+  await expect(page.locator('#month-table tbody tr')).toHaveCount(28);
+  await page.locator('#try-control').click();
+  await expect(page.locator('#match-title')).toHaveText('One field differs.');
+  await expect(page.locator('#save-print')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('if only the overview fails to draw, the daily plot and month menu still work', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (...args) {
+      return this.closest('#skyline') ? null : get.apply(this, args);
+    };
+  });
+  await page.reload();
+  await page.locator('.mast a[href="#data"]').click();
+  await expect(page.locator('#skyline')).toBeHidden();
+  await expect(page.locator('#arch-note span')).toBeHidden();
+  await page.locator('#month').selectOption('2024-12');
+  await expect(page.locator('#marks')).toBeVisible();
+  await expectChart(page, months.find(m => m.month === '2024-12'));
+  await expect(page.locator('#save-print')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('losing and restoring a plot keeps the selected month, clock and day', async ({ page }) => {
+  const canvas = page.locator('#marks');
+  const day = page.locator('#day');
+  const december = months.find(row => row.month === '2024-12');
+  await expect.poll(() => hasInk(canvas)).toBe(true);
+  await canvas.evaluate(loseContext);
+  await expect(canvas).toBeHidden();
+  await expect(day).toHaveCSS('opacity', '1');
+  await expect(page.locator('#skyline')).toBeVisible();
+  await page.locator('#month').selectOption(december.month);
+  await page.locator('label[for=clock-score]').click();
+  await day.press('End');
+  await expect(page).toHaveURL(/#data\/2024-12\/score\/31$/);
+  await canvas.dispatchEvent('contextrestored');
+  await expect(canvas).toBeVisible();
+  await expect.poll(() => hasInk(canvas)).toBe(true);
+  await expectChart(page, december, december.bothHelpful);
+  await expect(page.locator('#day-result')).toContainText('December 31');
+  await expect(page.locator('.axis .selected')).toHaveText('31');
+  await expect(day).toBeFocused();
+});
+
+test('a restored overview redraws its arches and reflects edits made while hidden', async ({ page }) => {
+  const canvas = page.locator('#skyline canvas');
+  await canvas.scrollIntoViewIfNeeded();
+  await expect.poll(() => hasInk(canvas)).toBe(true);
+  await canvas.evaluate(loseContext);
+  await expect(page.locator('#skyline')).toBeHidden();
+  await expect(page.locator('#arch-note span')).toBeHidden();
+  await page.locator('#month').selectOption('2024-12');
+  await expect(page.locator('#marks')).toBeVisible();
+  await canvas.dispatchEvent('contextrestored');
+  await expect(canvas).toBeVisible();
+  await expect.poll(() => hasInk(canvas)).toBe(true);
+  await expect(page.locator('#skyline .peek')).toHaveText('Dec 2024 44.8%');
+  await page.locator('#arch').press('ArrowRight');
+  await expect(page.locator('#month')).toHaveValue('2025-01');
+});
+
+// A restored context has an empty bitmap, even if the display size didn't change.
+function loseContext(canvas) {
+  canvas.dispatchEvent(new Event('contextlost'));
+  canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+}
+
+function hasInk(chart) {
+  return chart.evaluate(canvas => canvas.width > 0 && canvas.height > 0 &&
+    canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(Boolean));
+}
+
+test('the month overview previews on hover, selects on release and follows the chart', async ({ page }) => {
+  const chart = page.locator('#skyline canvas');
+  const preview = page.locator('#skyline .peek');
+  const picker = page.locator('#arch');
+  const december = months.findIndex(m => m.month === '2024-12');
+  await chart.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = await chart.boundingBox();
+  const point = [x + width * (december + .5) / months.length, y + height * .75];
+  await page.mouse.move(...point);
+  await expect(preview).toHaveText('Dec 2024 44.8%');
+  await expect(picker).toHaveValue('1');
+  await expectChart(page, months[1]);
+  await page.mouse.move(0, 0);
+  await expect(preview).toHaveText('Sep 2024 21.0%');
+  await page.mouse.click(...point);
+  await expectChart(page, months[december]);
+  await expect(page).toHaveURL(/#data\/2024-12$/);
+  await expect(picker).toHaveAttribute('aria-valuetext', /Dec 2024, 44\.8%/);
+  await page.locator('#next-month').click();
+  await expect(picker).toHaveValue(String(december + 1));
+});
+
+test('the overview works by keyboard from the first to the last month', async ({ page }) => {
+  const picker = page.locator('#arch');
+  await page.locator('label[for=clock-score]').click();
+  for (const [key, i] of [['End', 27], ['Home', 0], ['ArrowRight', 1]]) {
+    await picker.press(key);
+    await expectChart(page, months[i]);
+    await expect(picker).toBeFocused();
+    await expect(page.locator('#clock-change')).toBeChecked();
+    await expect(picker).toHaveValue(String(i));
+    await expect(page).toHaveURL(new RegExp(`#data/${months[i].month}$`));
+  }
+});
+
+test('a month in the text jumps to its controls with the later-change clock selected', async ({ page }) => {
+  const month = page.locator('#month');
+  await page.locator('label[for=clock-score]').click();
+  for (const key of ['2024-12', '2024-09']) {
+    await page.locator(`[data-month="${key}"]`).press('Enter');
+    await expect(month).toBeFocused();
+    await expect(month).toBeInViewport({ ratio: .99 });
+    await expectChart(page, months.find(m => m.month === key));
+    await expect(page.locator('#clock-change')).toBeChecked();
+    await expect(page).toHaveURL(new RegExp(`#data/${key}$`));
+  }
+});
+
+test('each monthly arch is drawn to the corresponding share of matching endpoints', async ({ page }) => {
+  const chart = page.locator('#skyline canvas');
+  await chart.scrollIntoViewIfNeeded();
+  // Inspect the ink itself, independently of the text in the hover preview.
+  const heights = () => chart.evaluate((canvas, count) => {
+    const { width, height } = canvas;
+    const pixels = canvas.getContext('2d').getImageData(0, 0, width, height).data;
+    const visible = Array(count).fill(0);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const i = Math.floor(x * count / width);
+        if (!visible[i] && pixels[(y * width + x) * 4 + 3] > 16) visible[i] = height - y;
+      }
+    }
+    const peak = Math.max(...visible);
+    return visible.map(h => h / peak);
+  }, months.length);
+  const rates = months.map(m => m.laterChange / m.bothHelpful);
+  const expected = rates.map(rate => rate / Math.max(...rates));
+  await expect.poll(async () => {
+    const actual = await heights();
+    return Math.max(...expected.map((rate, i) => Math.abs(rate - actual[i])));
+  }).toBeLessThan(.01);
+});
+
+test.describe('month overview on a phone', () => {
+  test.use({ viewport: { width: 360, height: 640 }, hasTouch: true });
+
+  async function decemberPoint(page) {
+    const chart = page.locator('#skyline canvas');
+    await chart.scrollIntoViewIfNeeded();
+    const { x, y, width, height } = await chart.boundingBox();
+    const index = months.findIndex(m => m.month === '2024-12');
+    return { x: x + width * (index + .5) / months.length, y: y + height * .75 };
+  }
+
+  test('a tap selects a month and keeps its preview in sync', async ({ page }) => {
+    const { x, y } = await decemberPoint(page);
+    await page.touchscreen.tap(x, y);
+    await expect(page.locator('#skyline .peek')).toHaveText('Dec 2024 44.8%');
+    await expectChart(page, months.find(m => m.month === '2024-12'));
+    await expect(page).toHaveURL(/#data\/2024-12$/);
+  });
+
+  test('a cancelled touch and a vertical scroll leave the chosen month alone', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Native touch drag requires CDP');
+    const client = await page.context().newCDPSession(page);
+    const touch = (type, ...touchPoints) => client.send('Input.dispatchTouchEvent', { type, touchPoints });
+    const { x, y } = await decemberPoint(page);
+    const preview = page.locator('#skyline .peek');
+    const before = await page.evaluate(() => scrollY);
+    const original = page.url();
+    for (const end of ['touchCancel', 'touchEnd']) {
+      await touch('touchStart', { x, y });
+      await expect(preview).toHaveText('Dec 2024 44.8%');
+      if (end === 'touchEnd') {
+        for (const dy of [40, 80, 120]) await touch('touchMove', { x, y: y - dy });
+      }
+      await touch(end);
+      await expect(preview).toHaveText('Sep 2024 21.0%');
+      await expectChart(page, months[1]);
+      await expect(page).toHaveURL(original);
+    }
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before);
+  });
 });

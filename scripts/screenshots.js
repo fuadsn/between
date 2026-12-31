@@ -14,44 +14,50 @@ async function open(width, height, fragment = "") {
   return page;
 }
 
-// Crop the two original impressions for social previews. The question stays
-// between them, even when a client takes a square from the middle of the card.
+// Use the opening's actual drawing. Keep the finding inside the center
+// square so previews can crop the sides without cutting off a line.
 async function cover() {
   const page = await open(1200, 630);
   await page.evaluate(() => {
-    const find = s => document.querySelector(s);
-    const heading = find("h1");
-    heading.innerHTML = "Did it <em>stay?</em>";
-    const credit = document.createElement("p");
-    credit.innerHTML = "<strong>6,345</strong>Community<br>Notes with<br>both stamps";
-    document.body.replaceChildren(find(".symbols"), find(".ticket"), find("header .brand"), heading, credit);
+    const words = document.querySelector(".beat .words");
+    const topic = document.createElement("p");
+    topic.className = "setup";
+    topic.textContent = "X’s Community Notes · September 2024";
+    const sample = document.createElement("p");
+    sample.textContent = "6,345 marked Helpful first and last.\nInferred under X’s published rules.";
+    words.replaceChildren(topic, words.querySelector("h1"), sample);
   });
   await page.addStyleTag({ content: `
-    body { width:1200px; height:630px; overflow:hidden; background:var(--blush); }
-    .ticket, h1 { transform:rotate(4deg); position:absolute; }
-    .ticket { inset:0; filter:drop-shadow(.5px 3px 2px #42261241) drop-shadow(6px 16px 22px #44281c35); }
-    .ticket:before, .grip, .crease, .printed { display:none !important; }
-    .sheet { position:absolute; left:280px; width:640px; height:350px; padding:0; }
-    .start { bottom:420px; }
-    .end { top:418px; }
-    .ink, .end .ink { margin:0; width:480px; height:140px; position:absolute; left:80px; }
-    .start .ink { bottom:45px; transform:rotate(-7deg); }
-    .end .ink { top:36px; transform:rotate(1.6deg); }
-    .sheet:after { background-size:224px; }
-    .start:before, .end:before {
-      bottom:14px; height:6px; background:radial-gradient(circle at 50%,#201d19 1.4px,transparent 1.8px) 0 0/12px 6px;
-      opacity:.65;
-    }
-    .end:before { top:14px; }
-    h1 {
-      inset:208px 0 auto; font:430 132px/208px var(--display); text-align:center;
-      letter-spacing:-.045em; word-spacing:.03em;
-    }
-    .brand { position:absolute; left:48px; top:45px; font-size:35px; }
-    p { position:absolute; left:952px; top:394px; font:560 34px/1.12 var(--sans); letter-spacing:-.025em; }
-    p strong { display:block; font:430 64px/1.08 var(--display); letter-spacing:-.03em; margin-bottom:6px; }
+    html:root { --gutter: 44px; --mast: 112px; }
+    .mast nav, .stage :is(.pole, .caption, .tally) { display: none; }
+    .brand { font-size: 32px; }
+    .story { --x: 235px; --first: 46px; --last: 584px; --gap: 75px; }
+    .story .words { font-size: 24px; }
+    .story .words p { white-space: pre-line; line-height: 1.25; }
+    .story h1 { --size: 178px; margin-block: .29em .31em; }
   ` });
-  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    // Let layout update, then the drawing's resize observer and its paint.
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+    // A stale drawing can obscure the headline without changing the PNG size.
+    const canvas = document.querySelector(".stage canvas");
+    const ctx = canvas.getContext("2d");
+    const range = document.createRange();
+    const walk = document.createTreeWalker(document.querySelector(".beat .words"), NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      if (!walk.currentNode.data.trim()) continue;
+      range.selectNodeContents(walk.currentNode);
+      for (const line of range.getClientRects()) {
+        if (!line.width) continue;
+        if (line.left < 285 || line.right > 915) throw Error("Cover copy escapes the square crop");
+        const y = Math.floor(line.top + line.height / 2);
+        const pixels = ctx.getImageData(line.left, y, line.width, 1).data;
+        if (pixels.some((n, i) => i % 4 === 3 && n > 20)) throw Error("Threads cross the cover copy");
+      }
+    }
+    if (!ctx.getImageData(930, 0, 270, 630).data.some(Boolean)) throw Error("Missing cover artwork");
+  });
   await page.screenshot({ path: "docs/social.png" });
   await copyFile("docs/social.png", "dist/social.png");
   await page.close();
