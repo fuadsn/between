@@ -160,7 +160,8 @@ async function drawingMode(page) {
     }
     if (blue > 50 && gold > 50) return "change";
     if (white > 50) return "score";
-    return "latest";
+    // The line is drawn entirely in CSS. Even a faint arc is a stale frame.
+    return data.some(Boolean) ? "transition" : "latest";
   });
 }
 
@@ -202,6 +203,32 @@ test("rapid clock changes during animation settle on the last choice", async ({ 
   await expect.poll(() => drawingMode(page)).toBe("latest");
   await page.locator(".tell input[value=change]").check();
   await expect.poll(() => drawingMode(page)).toBe("change");
+});
+
+test("the latest decision clears the fan at normal and low frame rates", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize(phone);
+  await page.clock.install({ time: 1000 });
+  await page.clock.pauseAt(60_000);
+  await page.goto(site + "#record/2");
+  await page.evaluate(() => document.fonts.ready);
+  const choose = value => page.locator(`.tell input[value="${value}"]`).evaluate(input => input.click());
+  await choose("score");
+  await page.clock.runFor(2000);
+  expect(await drawingMode(page)).toBe("score");
+  await choose("latest");
+  await page.clock.runFor(2000);
+  expect(await drawingMode(page)).toBe("latest");
+
+  await choose("change");
+  await page.clock.runFor(2000);
+  expect(await drawingMode(page)).toBe("change");
+  await choose("latest");
+  // fastForward delivers only one animation frame per jump (four per second).
+  await page.clock.fastForward(250);
+  expect(await drawingMode(page)).toBe("change");
+  for (let i = 1; i < 12; i++) await page.clock.fastForward(250);
+  expect(await drawingMode(page)).toBe("latest");
 });
 
 test("a missing story canvas hides its instructions and leaves the other drawings usable", async ({ page }) => {

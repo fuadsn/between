@@ -49,7 +49,7 @@ export function bindStory() {
   const state = { opening, ringing, outline, lift: 0, stray: 0, focus: 0, day: -1 };
   // Outer days answer a little later, so a change runs through them as a wave.
   const past = new Float32Array(240);
-  let head = 0, frame, fine, before = 0;
+  let head = 0, frame, fine, before;
   let width, height, top, travel, poles, words = [], centers = [], kernel = [1];
   let pointed = -1, step = 0, caption = "fan";
 
@@ -159,6 +159,7 @@ export function bindStory() {
   }
 
   function settle({ open, lift, stray }) {
+    before = undefined;
     opening.fill(open, 0, days.length);
     openingSpeed.fill(0);
     ringing.fill(0);
@@ -171,7 +172,8 @@ export function bindStory() {
   function advance(target, seconds) {
     const { open, lift, stray } = target;
     let motion = 0;
-    for (let left = Math.min(.05, seconds); left > 1e-4; left -= 1 / 120) {
+    // Catch up on slow displays, but bound the work after a suspended tab.
+    for (let left = Math.min(.25, seconds); left > 1e-4; left -= 1 / 120) {
       const dt = Math.min(left, 1 / 120);
       head = (head + 1) % past.length;
       past[head] = open;
@@ -204,10 +206,14 @@ export function bindStory() {
     const target = aim();
     if (canvas.hidden || scrollY >= top + travel + height || !canvas.clientWidth ||
         getComputedStyle(stage).visibility === "hidden") return settle(target);
-    let moving = false;
-    if (still()) settle(target);
-    else moving = advance(target, (now - before) / 1000);
-    before = now;
+    // Use only frame timestamps. A delayed callback can predate the input
+    // that woke the drawing, and two callbacks can share a timestamp.
+    const seconds = before !== undefined && now > before ? (now - before) / 1000 : 1 / 60;
+    const moving = !still() && advance(target, seconds);
+    // A spring below the motion threshold can still paint thousands of faint
+    // threads. Draw the exact selection on the last frame and the finer pass.
+    if (!moving) settle(target);
+    else before = now;
     trace();
     const view = { ...state, width, height, poles };
     const refine = draw(view);
@@ -217,9 +223,7 @@ export function bindStory() {
 
   function wake() {
     clearTimeout(fine);
-    if (frame) return;
-    if (performance.now() - before > 100) before = performance.now() - 16;
-    frame = requestAnimationFrame(render);
+    frame ||= requestAnimationFrame(render);
   }
 
   function release() {
