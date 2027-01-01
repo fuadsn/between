@@ -56,6 +56,113 @@ async function expectMatch(page) {
   await expect(page.locator("#fields dd")).toHaveCount(7);
 }
 
+test("rewinding exposes the overwritten change time without truncating either editable history", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const url = index.href + "#lab/HHHRH/HRHRH";
+  await page.goto(url);
+  await page.locator("#replay-example").click();
+  await expect(page).toHaveURL(`${url}/3`);
+  await expect(page.locator("#saved-heading")).toBeFocused();
+  await expect(page.locator("#match-detail")).toBeInViewport({ ratio: .99 });
+  await expectRows(page, "HHHRH", "HRHRH");
+  const replay = page.getByRole("radiogroup", { name: /Read both records/ });
+  await page.keyboard.press("Tab");
+  await expect(replay.getByRole("radio", { checked: true })).toBeFocused();
+  await expect(replay.locator(":checked")).toHaveAccessibleName("Step 3 of 5. A: Helpful. B: Helpful.");
+  await expect(field(page, "Last change at")).toHaveText(["A: Step 1", "B: Step 3"]);
+  await expect(field(page, "Last scored at")).toHaveText(["Step 3"]);
+  await expect(page.locator(".trace [data-future]")).toHaveCount(4);
+  await expect(page.locator(".trace path.future")).toHaveCount(4);
+  await expect(page.locator(".trace [data-return] span")).toHaveText(["3"]);
+  await expect(page.locator(".trace p span")).toHaveText(["0 returns so far", "1 return so far"]);
+
+  await page.keyboard.press("ArrowRight");
+  await expect(page).toHaveURL(`${url}/4`);
+  await expectMatch(page);
+  await expect(field(page, "Last change at")).toHaveText(["Step 4"]);
+  await expect(page.locator("#match-detail")).toContainText("hiding B’s first return");
+  await expect(replay.locator('[value="4"]')).toBeFocused();
+  await page.reload();
+  await expect(page.locator("#saved-heading")).toBeFocused();
+  await expect(replay.locator('[value="4"]')).toBeChecked();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("ArrowRight");
+  await expect(page).toHaveURL(url);
+  await expect(page.locator(".trace [data-future]")).toHaveCount(0);
+  await expect(page.locator("#after-step")).toHaveText("After step 5 of 5");
+  await expect(page.locator(".trace p span")).toHaveText(["1 return", "2 returns"]);
+  await expect(page.locator("#try-control")).toContainText("Try Not Helpful");
+  await expectMatch(page);
+});
+
+test("editing or matching a prefix preserves both later scores; editing ahead advances to that score", async ({ page }) => {
+  await page.goto(index.href + "#lab/HHHRH/HRHRH/3");
+  await expect(page.locator("#lab")).toHaveAttribute("data-step", "3");
+  await page.locator("#fits summary").click();
+  await expect(page.locator("#fit-count")).toContainText("At 3 steps, 1 history fits");
+  await expect(page.locator("#keep-later")).toBeVisible();
+  await page.locator("#alternatives button").click();
+  await expectRows(page, "HHHRH", "HHHRH");
+  await expect(page).toHaveURL(index.href + "#lab/HHHRH/HHHRH/3");
+  await expectMatch(page);
+  await choose(page, "B", 2, "N");
+  await expect(field(page, "Latest decision at")).toHaveText(["A: Step 1", "B: Step 3"]);
+  await expect(page.locator("#lab")).toHaveAttribute("data-step", "3");
+  await choose(page, "A", 4, "N");
+  await expect(page).toHaveURL(index.href + "#lab/HHHNH/HNHRH/4");
+  await expect(page.locator("#try-control")).toContainText("Show final record");
+  await page.locator("#try-control").click();
+  await expectRows(page, "HHHNH", "HNHRH");
+  await expect(page).toHaveURL(index.href + "#lab/HHHNH/HNHRH");
+  await expect(page.locator("#keep-later")).toBeHidden();
+  await page.locator("#reset").click();
+  await expectRows(page, "HHHRH", "HRHRH");
+  await expectMatch(page);
+});
+
+test("a shared phone replay explains the letters and returns to the selected editing step", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  const url = index.href + "#lab/RHNRH/HRHRH/2";
+  await page.goto(url);
+  await expect(page.locator("#saved-heading")).toBeFocused();
+  await expect(page.locator("#replay-help")).toContainText("invented histories");
+  await expect(page.locator(".replay-legend")).toBeInViewport({ ratio: .99 });
+  await expect(page.locator(".replay-legend i")).toHaveText(["Helpful", "Needs More Ratings", "Not Helpful"]);
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("#replay-steps [value='3']")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#edit-histories")).toBeFocused();
+  const hash = "#lab/RHNRH/HRHRH/3";
+  await page.keyboard.press("Enter");
+  const selected = step(page, "A", 3).getByRole("radio", { checked: true });
+  await expect(selected).toBeFocused();
+  await expect(selected).toHaveValue("N");
+  await expect(selected).toBeInViewport({ ratio: .99 });
+  await expect(page).toHaveURL(index.href + hash);
+  await page.locator("#view-fields").press("Enter");
+  await expect(page.locator("#saved-heading")).toBeFocused();
+  await expect(page.locator("#after-step")).toHaveText("After step 3 of 5");
+  await expect(page).toHaveURL(index.href + hash);
+});
+
+test("an empty decision in a replay stays empty even when the next score will be Helpful", async ({ page }) => {
+  await page.goto(index.href + "#lab/RHRN/RHNH/1");
+  await expect(page.locator("#lab")).toHaveAttribute("data-step", "1");
+  await expectMatch(page);
+  await expect(field(page, "Last recorded status")).toHaveText(["Needs More Ratings"]);
+  await expect(field(page, "First decision")).toHaveText(["—"]);
+  await expect(field(page, "Last change at")).toHaveText(["—"]);
+  await page.locator("#lengthen").click();
+  await expect(page).toHaveURL(index.href + "#lab/RHRNN/RHNHH");
+  await expect(page.locator("#replay-steps input")).toHaveCount(5);
+  await page.goto(index.href + "#lab/R/N");
+  await expect(page.locator("#replay")).toBeHidden();
+  await expect(page.locator("#replay-steps input")).toHaveCount(1);
+  await page.locator("#reset").click();
+  await expect(page.locator("#replay-steps input")).toHaveCount(5);
+});
+
 test("the control changes only the latest decision time and restores the match", async ({ page }) => {
   const control = page.locator("#try-control");
   const latest = field(page, "Latest decision at");

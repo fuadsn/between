@@ -165,12 +165,16 @@ function checkMarkup(html) {
 }
 
 /** The page sends readers to these notes, so links between them must work too. */
-async function checkDocs() {
+async function checkDocs(ids = []) {
   const notes = (await readdir("docs")).filter(name => name.endsWith(".md")).map(name => `docs/${name}`);
   for (const note of ["README.md", ...notes].filter(path => existsSync(path))) {
     const text = (await readFile(note, "utf8")).replace(/```[\s\S]*?```/g, "");
     for (const [, path] of text.matchAll(/(?:]\(|\s(?:src|href)=")(?!\w+:|#)([^)"#\s]+)/g)) {
       if (!existsSync(join(dirname(note), path))) report(`${note} links to ${path}, which does not exist.`);
+    }
+    for (const [url] of text.matchAll(/https:\/\/fuadsn\.github\.io\/between\/#[^)"\s]+/g)) {
+      const hash = new URL(url).hash;
+      if (!readLink(hash) && !ids.includes(hash.slice(1))) report(`${note} links to an unknown selection: ${hash}.`);
     }
   }
 }
@@ -207,13 +211,47 @@ async function smoke(ids) {
       const drawn = await find("#marks").evaluate(canvas =>
         canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data.some(Boolean));
       if (!drawn) throw Error("the canvas is blank");
+      await page.goto(index + "#data/2024-12/change/4");
+      await page.locator("#day-result", { hasText: "160 of 265 changed later 60.4%" }).waitFor();
+      await find("#prev-day").click();
+      if (await find("#day").inputValue() !== "3") throw Error("day selection did not move");
+    },
+    async comparison() {
+      await page.goto(index + "#compare/2024-09/2024-12");
+      await page.locator(".measure-return b", { hasText: "23.8 percentage points apart" }).waitFor();
+      await find("#view-departures").check();
+      await find("#swap-months").click();
+      const totals = await find(".outcomes tr.n td").allTextContents();
+      if (totals.join("/") !== "7,138/3,354") throw Error("departure lower bounds do not follow the month selectors");
+      await find("#all-months summary").click();
+      await find("#month-table thead button").nth(2).click();
+      if (await find("#month-table tbody th").first().textContent() !== "Dec 2024") throw Error("monthly sort failed");
     },
     async lab() {
+      await find("#replay-example").click();
+      await find('#lab[data-step="3"] #fields .different').waitFor();
+      await find('#replay-steps [value="4"]').check();
+      if (await find("#fields .different").count()) throw Error("the records should agree at step 4");
+      await find('#replay-steps [value="5"]').check();
       await find('#trace-b [role="radiogroup"]').nth(1).locator('[value="N"]').check();
       await find("#verdict[data-different]").waitFor();
       await find("#growth summary").click();
       await find("#runs").press("End");
       await page.locator("#run-count", { hasText: "64" }).waitFor();
+    },
+    async experiment() {
+      await find("#extra-heading").click();
+      await page.locator("#unknown-count", { hasText: "18,010" }).waitFor();
+      await find("#extra-four").click();
+      await page.locator("#matches-heading", { hasText: "43 histories" }).waitFor();
+      const split = await find("#match-groups span").allTextContents();
+      if (split.join("/") !== "1 history/10 histories/24 histories/8 histories") throw Error("incorrect return counts");
+      await find("#match-groups a").last().click();
+      await find('#lab[data-a="HNHNHNHNH"][data-b="HNRNRNRNH"]').waitFor();
+      await find("#map-history").click();
+      await find('#extra-options [value="three"]:checked').waitFor();
+      await find("#dot-index").press("End");
+      if (await find(".sample code").first().textContent() !== "NNNNNNNNN") throw Error("last map cell was not selected");
     },
     async dialog() {
       await find("#method-open").click();
@@ -258,15 +296,17 @@ function brief(message) {
 }
 
 const [html, png] = await readDist();
+let ids;
 if (png) checkPreview(png);
 if (html) {
   if (html.length > 1024 ** 2) report(`index.html is ${kib(html.length)}. The budget is 1024 KiB.`);
   const text = html.toString();
   checkPolicy(text);
   checkText(await setAsideFiles(text));
-  await smoke(checkMarkup(text));
+  ids = checkMarkup(text);
+  await smoke(ids);
 }
-await checkDocs();
+await checkDocs(ids);
 
 if (problems.size) {
   console.error(["Not ready to publish:", ...problems].join("\n  × "));

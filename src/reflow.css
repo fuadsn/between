@@ -17,6 +17,14 @@
     .beat { min-height: 0; margin: 0; padding: 1.5rem var(--gutter); }
     .beat + .beat { border-top: 1px solid var(--line); }
     .words { font-size: 1rem; }
+    #file .words { display: block; }
+    .clock-example { margin-top: 1.5em; }
+    .clock-example :is(dl, figcaption) { flex-wrap: wrap; }
+    .timeline { font-size: 1rem; }
+    .timeline svg, .timeline li::before { display: none; }
+    .timeline ol { grid-template-columns: minmax(0, 1fr); gap: .5em; }
+    .timeline ol li { padding: .5em 0 0; text-align: left; border-top: 1px solid var(--line); }
+    .timeline time { display: inline-block; height: auto; margin-right: 1em; }
     .story h1 { display: block; --size: min(22vw, 7rem); font-size: min(10vw, 3rem); line-height: 1.04; white-space: normal; }
     .story h1 .count { font-size: min(var(--size), calc(var(--frame) / (3 * var(--text-scale)))); line-height: 1.1; }
     .readings { display: block; }
@@ -42,15 +50,29 @@
     .axis span:not(:nth-child(5n),:first-child,.selected), .axis .adjacent { visibility: hidden; }
     .axis span:first-child { justify-content: flex-start; }
     .axis span:last-child { justify-content: flex-end; }
-    .below-chart { flex-wrap: wrap; }
-    #month-table { min-width: max-content; }
-    #month-table :is(td, th) { padding: .7em .5em; letter-spacing: 0; font-size: .875rem; }
-    #month-table tbody th, #month-table td { white-space: nowrap; }
-    #month-table caption { max-width: min(var(--frame), 1180px); position: sticky; left: 0; }
+    .below-chart, .day-picker { flex-wrap: wrap; }
+    #compare { overflow-wrap: anywhere; }
+    #compare-heading { font-size: min(2rem, 10vw); }
+    #compare-views { flex-wrap: wrap; gap: .3em 1em; }
+    .departure-value strong { font-size: min(2rem, calc(23vw / var(--text-scale))); }
+    .departure-value .visually-hidden { position: static; white-space: normal; clip-path: none; }
+    .outcomes :is(td,th) { font-size: .9rem; }
+    .outcomes tr.back td::before, .outcomes tr.n td::before { display: none; }
+    .pair-head, .measure, .measure-copy { display: block; }
+    .pair-picks { margin-top: 1em; }
+    .pair-picks .month-label { font-size: .88rem; }
+    .measure-copy { padding-top: 1em; border-top: 1px solid var(--line); }
+    .measure-copy b { margin-top: .4em; }
+    .slope { display: flex; justify-content: space-between; height: auto; margin: 1rem 0 1.4rem; gap: .75rem; }
+    .slope svg, .slope::before, .slope::after, .pair-value::before { display: none; }
+    .pair-value { position: static; width: auto; transform: none; white-space: normal; font-size: .85rem; }
+    .pair-value strong { font-size: min(1.6rem, calc(23vw / var(--text-scale))); }
+    .rate-key, .table-hint { overflow-wrap: anywhere; }
     #lab, footer { overflow-wrap: break-word; }
     .chapter-head .prose, .editor, .saved, .growth-plot { max-width: none; }
     /* A minimum font size can leave rem unchanged. Keep a pixel floor, too. */
-    .bench, .math { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(520px, 27rem)), 1fr)); gap: 40px; }
+    .bench, .math { grid-template-columns: minmax(0, 1fr); gap: 40px; max-width: 42rem; }
+    #view-fields, #edit-histories, .levels.replay-legend { display: flex; }
     .trace p, .lab-actions, footer { flex-wrap: wrap; }
     .trace p, .foldout > summary { gap: 4px .75em; }
     .trace { grid-template-columns: minmax(0, 1fr); --level: max(64px, 2rem); }
@@ -72,6 +94,12 @@
     .primary { text-align: left; padding: 10px 18px; }
     .primary svg, #pages .ring { flex: none; }
     .ledger .different { display: flex; }
+    .replay-key { display: none; }
+    #replay-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(50px, 1.7rem), 1fr)); gap: .35rem; }
+    #replay-steps :checked + b { width: max(44px, 1.5rem); line-height: max(44px, 1.5rem); margin: 0; }
+    #replay-steps label { padding-block: .25rem; }
+    #replay-steps i::before { content: "A "; color: var(--soft); }
+    #replay-steps i + i::before { content: "B "; }
     #alternatives { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(200px, 9rem)), 1fr)); }
     #pages { gap: 12px; text-align: center; }
     .chapter-foot { row-gap: 8px; }
@@ -88,6 +116,12 @@
 @media screen and (max-width: 475px) {
   html[data-large] {
     .date-control { gap: 4px; }
+    .pair-picks { display: flex; flex-direction: column; align-items: flex-start; }
+    .slope { flex-direction: column; }
+    .pair-value { display: block; }
+    .pair-value:last-child { text-align: left; }
+    .pair-value .visually-hidden { position: static; width: auto; height: auto; clip-path: none; white-space: normal; }
+    .pair-value strong { display: block; }
   }
 }
 @media screen and (max-width: 760px) {

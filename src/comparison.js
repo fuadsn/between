@@ -56,3 +56,26 @@ export function compareHistories(a, b) {
   }
   return { first, second, changed, steps, head, verdict, detail };
 }
+
+// Compare only the scores that have happened by this step. The unplayed
+// suffix stays in the editor and the link, never in the seven saved fields.
+export function compareAt(a, b, step = a.length) {
+  if (a.length !== b.length || !Number.isInteger(step) || step < 1 || step > a.length) {
+    throw new RangeError("Expected a step in two equal-length histories");
+  }
+  const left = a.slice(0, step), right = b.slice(0, step);
+  const result = compareHistories(left, right);
+  if (step === a.length) return result;
+  const explanation = {
+    "H/H": "Both notes become Helpful. The first decision, latest decision and last change all point to step 1.",
+    "HH/HR": "B loses Helpful. Its status and last change move, but the latest decision skips Needs More Ratings.",
+    "HHH/HRH": "B returns to Helpful. Only the last change time gives it away: step 3 in B, step 1 in A.",
+    "HHHR/HRHR": "Both switch to Needs More Ratings. Step 4 replaces both last change times, hiding B’s first return.",
+    "HHHRH/HRHRH": "Both return to Helpful. A has returned once, B twice. They still match on every field.",
+    "HH/HN": "B flips to Not Helpful. Unlike Needs More Ratings, that counts as a new decision.",
+    "HHH/HNH": "B returns from Not Helpful. Its latest decision moves to step 3, along with its last change.",
+    "HHHR/HNHR": "Both last changes now read step 4. B’s latest decision still points to step 3.",
+  }[`${left}/${right}`];
+  if (explanation) result.detail = explanation;
+  return result;
+}

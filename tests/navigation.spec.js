@@ -59,6 +59,13 @@ test("deep links focus their section and a reload keeps the edited state", async
       section: "#calendar", hash: "#data/2024-10", control: "#next-month", edited: "#data/2024-11",
       restored: () => expect(page.locator("#month")).toHaveValue("2024-11"),
     },
+    {
+      section: "#compare", hash: "#compare/2024-08/2026-11", control: "#swap-months", edited: "#compare/2026-11/2024-08",
+      restored: async () => {
+        await expect(page.locator("#left-month")).toHaveValue("2026-11");
+        await expect(page.locator("#right-month")).toHaveValue("2024-08");
+      },
+    },
   ];
   for (const { section, hash, control, edited, restored } of cases) {
     await test.step(hash, async () => {

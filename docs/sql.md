@@ -1,7 +1,7 @@
 # Check it in SQL
 
-Run one DuckDB query directly against X’s file, independently of the app.
-It asks: of notes whose first status other than Needs More Ratings (NMR) was
+Run two DuckDB checks directly against X’s file, independently of the app.
+The first asks: of notes whose first status other than Needs More Ratings (NMR) was
 Helpful, and whose last recorded status is Helpful, how many have a timestamp **strictly later
 than first Helpful**? The answer depends on the clock.
 
@@ -15,12 +15,12 @@ than first Helpful**? The answer depends on the clock.
 
 Get X's [30 December 2026 status history ZIP](https://ton.twimg.com/birdwatch-public-data/2026/12/30/noteStatusHistory/noteStatusHistory-00000.zip)
 (200 MB; the link may expire), save it as `history.zip`, and put
-[`clocks.sql`](../tools/clocks.sql) beside it. With the
+[`clocks.sql`](../tools/clocks.sql) and [`departures.sql`](../tools/departures.sql) beside it. With the
 [DuckDB CLI](https://duckdb.org/docs/installation/) on macOS or Linux:
 
 ```sh
 echo "6aacc679fd886861ff3a0f0f3a193cd477dabb727aebab926f9ddb9adbf42b5d  history.zip" | shasum -a 256 -c -
-unzip -p history.zip | duckdb -csv -f clocks.sql
+unzip -p history.zip | DUCKDB_AGENT_MODE=0 duckdb -csv -f clocks.sql
 ```
 
 Continue only if the first command prints `history.zip: OK`. To avoid
@@ -42,12 +42,42 @@ changes. `bad_times` counts matching notes where any of the four compared times
 is not a 13-digit integer. It is 0 throughout. An invalid creation time stops
 the query.
 
+## Count departures
+
+The second query keeps **every note first rated Helpful**, including those
+that ended on NMR or Not Helpful. With the same verified ZIP:
+
+```sh
+unzip -p history.zip | DUCKDB_AGENT_MODE=0 duckdb -csv -f departures.sql
+```
+
+Three of the 29 output rows:
+
+```csv
+created_month,first_helpful,ended_nmr,ended_not_helpful,inferred_returns,no_later_change,later_changes,exceptions
+2024-09,8367,2022,0,1332,5013,3354,0
+2024-12,12222,3007,2,4129,5084,7138,0
+ALL,250362,47634,19,34385,168324,82038,0
+```
+
+Check `exceptions` before interpreting a row. It flags an unknown last
+status, invalid timestamps, reversed chronology or a note ending outside
+Helpful with the change time equal to first Helpful. It is zero in all 28
+months of the pinned export.
+
+`later_changes` counts notes where the last change came after first Helpful,
+regardless of final status. In every month this equals
+`ended_nmr + ended_not_helpful + inferred_returns`. The first two groups
+ended elsewhere. The third ended Helpful after a later switch. Even a note
+that left several times contributes only once to the [lower bound](data.md#pinned-denominators).
+
 ## Without the ZIP
 
 Try the same query on 18 invented notes from the project root:
 
 ```sh
-python3 tests/test_sql.py | duckdb -csv -f tools/clocks.sql
+python3 tests/test_sql.py | DUCKDB_AGENT_MODE=0 duckdb -csv -f tools/clocks.sql
+python3 tests/test_sql.py | DUCKDB_AGENT_MODE=0 duckdb -csv -f tools/departures.sql
 python3 -B -m unittest discover -s tests -p 'test_sql.py'
 ```
 
@@ -78,15 +108,15 @@ strings to avoid rounding. Both counts are **3,701,126**. This includes the
 rows outside the 28 creation months.
 
 ```sh
-unzip -p history.zip | duckdb -csv -c "
+unzip -p history.zip | DUCKDB_AGENT_MODE=0 duckdb -csv -c "
 SELECT count(*) AS rows, count(distinct noteId) AS distinct_notes
 FROM read_csv('/dev/stdin', delim='\t', header=true, all_varchar=true, quote='', escape='');"
 ```
 
 ## Tested
 
-On the full pinned ZIP, all 28 months and the total matched
+For `clocks.sql` on the full pinned ZIP, all 28 months and the total matched
 [`cohort.json`](../data/cohort.json) and [`clocks.json`](../data/clocks.json).
 DuckDB read all 3,701,126 data rows. DuckDB CLI 1.4.4, 1.5.0 and 2.0.1
 gave identical output with UnZip 6.00 on macOS 26.1 (arm64). On 2.0.1 the query
-took about 5 seconds.
+took about 5 seconds. The separate departure check used DuckDB CLI 2.0.1.

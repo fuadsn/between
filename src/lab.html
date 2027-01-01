@@ -1,19 +1,25 @@
 <section id="lab" class="chapter" aria-labelledby="lab-heading" tabindex="-1">
   <div class="frame">
     <div class="chapter-head">
-      <noscript><span id="lab/HHHRH/HRHRH"></span></noscript>
+      <noscript>
+        <span id="lab/HHHRH/HRHRH"></span>
+        <span id="lab/HHHRH/HRHRH/1"></span><span id="lab/HHHRH/HRHRH/2"></span>
+        <span id="lab/HHHRH/HRHRH/3"></span><span id="lab/HHHRH/HRHRH/4"></span>
+      </noscript>
       <h2 id="lab-heading">
         <span id="example-title">One return <span class="back">or two?</span></span>
         <span id="custom-title" hidden>How many <span class="back">returns?</span></span>
+        <span id="replay-title">What changed <span class="back">so far?</span></span>
       </h2>
       <div class="prose">
-        <p>Two invented histories can have different numbers of returns and still match on all seven fields we checked. <span class="return-key">Gold circles mark returns to Helpful.</span></p>
-        <p>Both notes start in Needs More Ratings. Each step is a scoring run. <span class="edit-hint">Pick a dot or use the arrow keys to change a status.</span></p>
+        <p>Two invented histories can have different numbers of returns and still match on all seven fields we checked. <a class="text-link" id="replay-example" href="#lab/HHHRH/HRHRH/3">Rewind to step 3</a><span id="replay-why"> to catch the difference.</span></p>
+        <p>Both notes start in Needs More Ratings. Each step is a scoring run. <span class="return-key">Gold marks returns to Helpful.</span> <span class="edit-hint">Pick a dot or use the arrow keys to change a status.</span></p>
       </div>
     </div>
     <noscript>
       <div class="prose">
         <p><b>A: HHHRH</b> returns at step 5. <b>B: HRHRH</b> returns at steps 3 and 5. H means Helpful and R means Needs More Ratings.</p>
+        <p>After step 3 both read Helpful. Only the last change differs: step 1 for A, step 3 for B. At step 4 both switch to Needs More Ratings. The last change now reads step 4 in both records, hiding B’s first return.</p>
         <p>Both save Helpful at step 1 for the first and latest decisions. The last score and last change are both at step 5, with Helpful as the final status. The file can’t tell the histories apart.</p>
         <p><a href="https://github.com/fuadsn/between/blob/main/docs/invariants.md">Read the proof and its limits</a>. Enable JavaScript to edit histories, explore days or run the checks offline.</p>
       </div>
@@ -46,10 +52,23 @@
           <button class="inline-link" type="button" id="reset">Reset</button>
         </div>
         <p id="lab-hint">Move step 2 in History B from R to N.</p>
+        <a class="inline-link" id="map-history" href="#extra/none" hidden>Find History A on the map <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
       </div>
       <div class="saved">
         <div class="ledger">
           <h3 id="saved-heading" tabindex="-1">What the file saves</h3>
+          <div id="replay">
+            <p id="replay-help">Pick a step in these invented histories.</p>
+            <div class="replay-rail">
+              <span class="replay-key" aria-hidden="true"><b>#</b><i>A</i><i>B</i></span>
+              <div id="replay-steps" role="radiogroup" aria-label="Read both records after a scoring step" aria-describedby="replay-help"></div>
+            </div>
+            <div class="levels replay-legend" aria-hidden="true"><i>Helpful</i><i>Needs More Ratings</i><i>Not Helpful</i></div>
+            <div class="replay-position">
+              <p id="after-step"></p>
+              <button type="button" id="edit-histories" class="inline-link">Edit histories <svg class="up" aria-hidden="true"><use href="#arrow"/></svg></button>
+            </div>
+          </div>
           <div id="verdict" role="status" aria-atomic="true">
             <strong id="match-title"></strong>
             <p id="match-detail"></p>
@@ -64,12 +83,78 @@
       <summary>What else fits History A?</summary>
       <p class="prose" id="fit-count"></p>
       <p class="prose" id="fit-returns"></p>
-      <p class="subtext">We try every H, R and N sequence of this length. Choose a match to load it into History B.</p>
+      <p class="subtext">We try every H, R and N sequence of this length. Choose a match to load it into History B.<span id="keep-later" hidden> Later steps stay as you wrote them.</span></p>
       <div id="alternatives"></div>
       <div id="pages">
         <button type="button" id="previous-fits" class="ring" aria-label="Previous matches"><svg class="left" aria-hidden="true"><use href="#arrow"/></svg></button>
         <span id="page-number" aria-live="polite"></span>
         <button type="button" id="next-fits" class="ring" aria-label="Next matches"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </div>
+    </details>
+    <details class="foldout" id="extra">
+      <summary id="extra-heading">Would another field reveal the return count?</summary>
+      <div class="extra-intro prose">
+        <p>Give a note nine scores. Each can be Helpful (H), Needs More Ratings (R) or Not Helpful (N). That makes <b>19,683</b> invented histories. Each counts once, regardless of how likely it is.</p>
+        <p>What would you save to count returns to Helpful? Try adding fields to the seven in the lab. Each note starts in R. Leaving R counts as the first switch.</p>
+      </div>
+      <noscript>
+        <p class="prose">The numbers below count histories that still match another history with a different return count.</p>
+        <dl class="extra-static">{{extra-table}}</dl>
+        <p class="prose">For example, HNRNHHHHH and HRHNHHHHH each switch five times. Both last changed from Not Helpful at step 5, after a change at step 4. One returned once and the other twice. Counting entries into Helpful settles it: every entry after the first is a return.</p>
+        <p class="prose" id="extra/three/HNRNRNRNH">Even with all three additions, 43 histories match HNRNRNRNH. One has a single return, 10 have two, 24 have three and 8 have four.</p>
+      </noscript>
+      <div class="extra-live">
+        <div class="trial">
+          <fieldset id="extra-options">
+            <legend>Add to the seven saved fields</legend>
+            {{extra-choices}}
+          </fieldset>
+          <div class="experiment">
+            <p class="experiment-result" role="status" aria-atomic="true">
+              <strong id="unknown-count"></strong>
+              <span>of 19,683 histories still match another history with a different return count.</span>
+            </p>
+            <div class="maps">
+              <div class="dot-board">
+                <input type="range" min="1" max="19683" id="dot-index" aria-label="Inspect an invented history" aria-describedby="dot-help extra-why">
+                <div class="squares">{{extra-plots}}</div>
+              </div>
+              <p class="dot-key"><span>Multiple return counts</span> <span>One return count</span></p>
+              <p id="dot-help"><span>One dot per history. Pick one for A.</span> <span>Use the arrows to move, Page Up or Page Down to change endings.</span></p>
+              <div class="dot-controls" role="group" aria-label="Move History A">
+                <span aria-hidden="true">Move A</span>
+                <button type="button" class="ring" data-move="ArrowLeft" aria-label="Previous history"><svg class="left" aria-hidden="true"><use href="#arrow"/></svg></button>
+                <button type="button" class="ring" data-move="ArrowRight" aria-label="Next history"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+                <button type="button" class="ring" data-move="ArrowUp" aria-label="One row up"><svg class="up" aria-hidden="true"><use href="#arrow"/></svg></button>
+                <button type="button" class="ring" data-move="ArrowDown" aria-label="One row down"><svg class="down" aria-hidden="true"><use href="#arrow"/></svg></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="witness">
+          <div class="sample"></div>
+          <div>
+            <p class="prose" id="extra-why" aria-live="polite" aria-atomic="true"></p>
+            <div class="witness-actions">
+              <a class="inline-link" id="extra-play" href="#lab/HNRNHHHHH/HRHNHHHHH"><span>Try this pair in the lab</span> <svg class="up" aria-hidden="true"><use href="#arrow"/></svg></a>
+              <button class="inline-link" id="extra-reset" type="button">Reset example</button>
+              <a class="inline-link" id="extra-four" href="#extra/three/HNRNRNRNH">Try four possible counts <svg class="up" aria-hidden="true"><use href="#arrow"/></svg></a>
+            </div>
+          </div>
+        </div>
+        <div class="breakdown" hidden>
+          <div>
+            <h3 id="matches-heading">Histories that match A</h3>
+            <p>Open a row to replay one example as History A in the lab.</p>
+          </div>
+          <ol id="match-groups" aria-labelledby="matches-heading"></ol>
+        </div>
+        <a class="print-link" id="print-extra" href="#extra"></a>
+        <div class="chapter-foot">
+          <button class="inline-link" type="button" data-share="extra"><svg aria-hidden="true"><use href="#copy"/></svg><span aria-live="polite">Copy experiment link</span></button>
+          <button class="inline-link" type="button" id="save-extra"><svg aria-hidden="true"><use href="#download-icon"/></svg><span aria-live="polite">Save experiment as PNG</span></button>
+          <a class="inline-link" href="https://github.com/fuadsn/between/blob/main/docs/fields.md">How the count works <svg aria-hidden="true"><use href="#external"/></svg></a>
+        </div>
       </div>
     </details>
     <details class="foldout" id="growth">

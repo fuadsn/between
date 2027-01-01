@@ -1,4 +1,7 @@
 #lab-heading { scroll-margin-top: clamp(26px, 4svh, 64px); }
+@media (scripting: none) {
+  #replay-example, #replay-why { display: none; }
+}
 @media (scripting: none), (forced-colors: active) {
   .return-key { display: none; }
 }
@@ -76,6 +79,12 @@
 }
 .steps [data-try] label:has(:checked)::before { display: none; }
 .steps span { align-self: start; padding-top: 4px; font-size: 13px; color: var(--faint); }
+.steps [data-now] { background: #ffffff12; border-radius: 8px; }
+.steps [data-now] span { color: #fff; font-weight: 750; }
+.steps .future { stroke: var(--faint); stroke-dasharray: 3 6; stroke-width: 2; }
+.steps [data-future] input[value]:checked + b {
+  color: var(--soft); background: #000; border: 1.5px dashed var(--faint);
+}
 
 .lab-actions { margin-top: 20px; gap: 24px; }
 .primary {
@@ -83,12 +92,37 @@
   border-radius: 30px; background: #fff; color: #000; font-size: 17px; font-weight: 700; letter-spacing: -.025em; transition: background .15s;
 }
 .primary:hover { background: var(--back); }
-#view-fields { display: none; }
-#saved-heading { scroll-margin-top: 54px; }
+#view-fields, #edit-histories, #replay-title, .levels.replay-legend { display: none; }
+#saved-heading { position: relative; scroll-margin-top: 46px; }
+#saved-heading:focus-visible { outline: none; }
+#saved-heading:focus-visible::before { content: ""; position: absolute; inset: 0 auto 0 -12px; border-left: 3px solid var(--out); }
+.bench { scroll-margin-top: 32px; }
 #lab-hint, .subtext { margin-top: 14px; color: var(--faint); font-size: 15px; line-height: 1.45; }
+#map-history { margin-top: 4px; color: var(--soft); }
+#map-history:hover { color: #fff; text-decoration: underline; text-underline-offset: .2em; }
 
-.ledger { padding: clamp(24px, 2.7vw, 44px); border-radius: 20px; background: var(--lift); }
-#verdict { min-height: 136px; padding-block: 18px 22px; }
+.ledger { padding: clamp(24px, 2.4vw, 40px); border-radius: 20px; background: var(--lift); }
+#replay { margin-top: 10px; }
+#replay-help, #after-step { color: var(--soft); font-size: 15px; letter-spacing: -.01em; }
+.replay-position { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; align-items: center; margin-top: 12px; }
+#after-step { font-weight: 600; }
+.replay-rail { display: flex; gap: 8px; margin-top: 10px; }
+.replay-key, #replay-steps label { display: grid; align-items: center; justify-items: center; gap: 2px; padding-bottom: 8px; }
+.replay-key { color: var(--soft); }
+#replay-steps { display: flex; flex: 1; min-width: 0; }
+#replay-steps label { position: relative; flex: 1; border-radius: 8px; cursor: pointer; }
+#replay-steps input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+#replay-steps label:hover { background: #ffffff0f; }
+#replay-steps label:has(:checked) { background: #ffffff19; }
+#replay-steps label:has(:focus) { outline: 3px solid var(--out); outline-offset: -1px; }
+.replay-rail b { font-size: 14px; font-weight: 650; line-height: 34px; }
+.replay-rail i { font: 500 15px/1.2 var(--mono); }
+.replay-rail [data-status=R] { color: var(--out); }
+.replay-rail [data-status=N] { color: var(--not); }
+.replay-rail [data-return] { color: var(--back); }
+.replay-rail [data-future] i { color: var(--faint); }
+#replay-steps :checked + b { color: #000; background: #fff; width: 22px; line-height: 22px; text-align: center; border-radius: 50%; margin: 6px 0; }
+#verdict { min-height: 128px; padding-block: 12px 22px; }
 #verdict strong { display: block; font-size: clamp(30px, 3vw, 46px); font-weight: 850; line-height: .98; letter-spacing: -.045em; text-wrap: balance; }
 #verdict[data-different] strong { color: var(--not); }
 #verdict p { font-size: 16px; line-height: 1.4; margin-top: .7em; color: var(--soft); text-wrap: pretty; }
@@ -141,9 +175,9 @@
   .bench { gap: 36px; grid-template-columns: minmax(0, 1fr) 340px; }
   .trace { grid-template-columns: 5.4em 1fr; }
 }
-@media screen and (max-width: 885px) {
+@media screen {
   #view-fields {
-    width: 100%; min-height: 52px; display: flex; align-items: center;
+    width: 100%; min-height: 52px; align-items: center;
     justify-content: space-between; text-align: left; gap: 6px; flex-wrap: wrap;
     padding: 12px 0; border-block: 1px solid var(--line); margin-top: 16px; letter-spacing: -.02em;
   }
@@ -151,6 +185,16 @@
   #view-fields[data-different] strong { color: var(--not); }
   #view-fields span { display: flex; align-items: center; gap: 5px; font-size: 14px; color: var(--soft); }
   #view-fields:hover span { text-decoration: underline; }
+}
+@media screen and (max-width: 885px) {
+  #view-fields { display: flex; }
+  #edit-histories { display: flex; font-size: 14px; }
+  .levels.replay-legend { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 13px; padding: 12px 0 0; color: var(--soft); }
+  .replay-legend i::before { content: "H"; margin-right: .35em; font-weight: 750; color: #fff; }
+  .replay-legend i:nth-child(2)::before { content: "R"; color: var(--out); }
+  .replay-legend i:nth-child(3)::before { content: "N"; color: var(--not); }
+  .replay-position { margin-top: 5px; }
+  #verdict { padding-top: 6px; }
   .bench, .math { grid-template-columns: minmax(0, 1fr); gap: 40px; }
   .editor, .saved, .growth-plot { width: 100%; max-width: 640px; margin-inline: auto; }
   #alternatives { grid-template-columns: repeat(2, 1fr); }
@@ -171,11 +215,15 @@
   #alternatives code { font-size: 14px; }
 }
 @media (forced-colors: active) {
+  .steps [data-now], #replay-steps label:has(:checked) { outline: 2px solid Highlight; outline-offset: -2px; }
+  #replay-steps :checked + b { forced-color-adjust: none; color: HighlightText; background: Highlight; }
+  #replay-steps label:has(:focus) { outline: 3px solid CanvasText; }
   .ledger { border: 1px solid CanvasText; }
   .ledger .different { border-left: 2px solid Highlight; padding-left: 8px; }
   .steps label::after { forced-color-adjust: none; background: ButtonText; }
   .steps label input[value]:checked + b { forced-color-adjust: none; color: Canvas; background: CanvasText; border-color: CanvasText; }
   .steps label input[value=N]:checked + b { background: Canvas; color: CanvasText; }
+  .steps [data-future] label input[value]:checked + b { border: 2px dashed ButtonText; color: CanvasText; background: Canvas; }
   .steps label:has(:focus-visible) b { outline-color: Highlight; }
   .steps [data-return] [value=H]:checked + b { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
   .steps path:not(.level) { stroke: CanvasText; filter: none; }

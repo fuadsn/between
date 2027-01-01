@@ -161,7 +161,7 @@ test.describe("original archive", () => {
     await expect(cancel).toBeHidden({ timeout: 270_000 });
     expect(await page.evaluate(() => window.archiveReads)).toBe(2);
     await expect(result).toHaveText(
-      "SHA-256, 3,701,126 archive rows and all seven September counts match, including 1,332 later changes.",
+      "SHA-256 and 3,701,126 rows verified. All 28 months and 852 days match, including 1,332 later changes in September 2024. The clock order holds for all 202,709 notes with Helpful at both ends. Of 250,362 first rated Helpful, 82,038 changed later.",
     );
     await expect(progress).toBeHidden();
     await expect(start).toBeEnabled();

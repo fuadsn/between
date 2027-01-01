@@ -2,7 +2,8 @@
 // See docs/fields.md for the counterexamples and the limits of these counts.
 import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { groups, returns } from "../src/history.js";
+import { compare, describe } from "../src/fields.js";
+export { compare, describe };
 
 const LAB = "https://fuadsn.github.io/between/#lab";
 
@@ -22,46 +23,6 @@ export const examples = [
   ["HHHHHRH", "HHHRHRH", "HRHRHRH"],
   ["NRNH", "NHNH"],
 ];
-
-/**
- * Read the candidate fields off a trace. The note holds R before instant 1, so
- * that R opens the first run: leaving it is a change, but holding it is not.
- * @param {string} trace One final status per instant (H, N or R).
- */
-export function describe(trace) {
-  const count = returns(trace); // Also rejects an invalid trace.
-  const runs = Array.from(`R${trace}`.matchAll(/(.)\1*/g), run => ({ label: run[1], at: run.index }));
-  const isH = run => run.label === "H";
-  return {
-    returns: count,
-    before: runs.at(-2)?.label ?? null,
-    secondLastAt: runs.length > 2 ? runs.at(-2).at : -1,
-    changes: runs.length - 1,
-    entries: runs.filter(isH).length,
-    exits: runs.slice(0, -1).filter(isH).length,
-  };
-}
-
-/** Group every history of this length by its saved row, then find rows with several return counts. */
-export function compare(length, fields) {
-  const rows = new Map();
-  for (const [record, traces] of groups(length)) {
-    for (const trace of traces) {
-      const seen = describe(trace);
-      const key = JSON.stringify([record, ...fields.map(field => seen[field])]);
-      if (!rows.has(key)) rows.set(key, { histories: 0, returns: new Set() });
-      const row = rows.get(key);
-      row.histories++;
-      row.returns.add(seen.returns);
-    }
-  }
-  const ambiguous = [...rows.values()].filter(row => row.returns.size > 1);
-  return {
-    distinct: rows.size,
-    ambiguous: ambiguous.length,
-    histories: ambiguous.reduce((sum, row) => sum + row.histories, 0),
-  };
-}
 
 /** The Markdown table in docs/fields.md. */
 export function table(length = 9) {

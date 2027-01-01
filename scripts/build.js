@@ -5,6 +5,9 @@ import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import cohort from "../data/cohort.json" with { type: "json" };
 import { layOut } from "../src/threads.js";
+import { columns, departureFigure, monthFigure, monthName, number, percent } from "../src/months.js";
+import { experiment, variants } from "../src/fields.js";
+import { status } from "../src/comparison.js";
 
 process.chdir(fileURLToPath(new URL("../", import.meta.url)));
 
@@ -47,27 +50,26 @@ function stillThreads({ months }) {
 
 // Keep every monthly count readable in a script-free copy of the page.
 function monthlyData({ months }) {
-  const columns = ["laterChange", "bothHelpful", "firstHelpful", "total"];
-  const totals = Object.fromEntries(columns.map(key => [key, 0]));
-  const month = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", year: "numeric" });
-  const full = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
-  const number = n => n.toLocaleString("en-US");
-  const share = m => `${(100 * m.laterChange / m.bothHelpful).toFixed(1)}%`;
+  const totals = { laterChange: 0, bothHelpful: 0, firstHelpful: 0, total: 0 };
+  const headings = columns.map(({ label }) => `<th scope="col">${label}</th>`).join("");
   function row(label, values) {
-    const cells = columns.map(key => `<td>${number(values[key])}</td>`).join("");
-    return `<tr><th scope="row">${label}</th><td>${share(values)}</td>${cells}</tr>`;
+    const cells = columns.slice(1).map(({ value, rate }) => {
+      const n = value(values);
+      if (!rate) return `<td>${number(n)}</td>`;
+      return `<td class="rate" style="--share:${100 * n}%">${percent(n, 1)}</td>`;
+    });
+    return `<tr><th scope="row">${label}</th>${cells.join("")}</tr>`;
   }
   const readings = [];
   const rows = months.map(m => {
-    for (const key of columns) totals[key] += m[key];
-    const when = new Date(`${m.month}-01T00:00:00Z`);
+    for (const key of Object.keys(totals)) totals[key] += m[key];
     // A plain #data/YYYY-MM link should also make sense without the chart.
-    readings.push(`<p class="month-reading" id="data/${m.month}" tabindex="-1"><b>${full.format(when)}</b>
-      ${number(m.laterChange)} of ${number(m.bothHelpful)} notes with Helpful at both ends had a later status change (${share(m)}).</p>`);
-    return row(month.format(when), m);
+    readings.push(`<p class="month-reading" id="data/${m.month}" tabindex="-1"><b>${monthName(m.month)}</b>
+      ${number(m.laterChange)} of ${number(m.bothHelpful)} notes with Helpful at both ends had a later status change (${percent(m.laterChange, m.bothHelpful)}).</p>`);
+    return row(monthName(m.month, "short"), m);
   });
   return {
-    table: `<tbody>${rows.join("\n")}</tbody><tfoot>${row("All", totals)}</tfoot>`,
+    table: `<thead><tr>${headings}</tr></thead><tbody>${rows.join("\n")}</tbody><tfoot>${row("All", totals)}</tfoot>`,
     readings: readings.join("\n"),
   };
 }
@@ -89,9 +91,28 @@ const policy = [
 ].join("; ");
 
 const { table, readings } = monthlyData(cohort);
+const example = ["2024-09", "2024-12"].map(key => cohort.months.find(m => m.month === key));
+
+// Keep the six hypothetical record formats separate from observed counts.
+// The plain edition lists every result. The live edition recomputes each one
+// from the scoring model when the reader first tries it.
+const options = Object.entries(variants);
+const plain = options.map(([field, { label }]) => `<div id="extra/${field}">
+  <dt>${label}</dt><dd>${number(experiment(field).histories)}</dd></div>`).join("");
+const choices = options.map(([field, { label }]) => `<label>
+  <input type="radio" name="extra" value="${field}"${field === "none" ? " checked" : ""}>
+  <span>${label}</span></label>`).join("");
+const plots = Object.entries(status).map(([key, label]) => `<figure>
+  <div class="dot-map" aria-hidden="true">
+    <canvas id="dots-${key}" width="486" height="486"></canvas><i></i>
+  </div>
+  <figcaption><span><i>Ends ${label}</i><abbr aria-hidden="true" title="${label}">Ends ${key}</abbr></span><b></b> of 6,561</figcaption></figure>`).join("");
 const values = {
-  policy, icon, css, script, lab, symbols, stillThreads: stillThreads(cohort),
-  data: data.replace("{{table}}", table).replace("{{readings}}", readings),
+  policy, icon, css, script, symbols, stillThreads: stillThreads(cohort),
+  lab: lab.replace("{{extra-table}}", plain).replace("{{extra-choices}}", choices)
+    .replace("{{extra-plots}}", plots),
+  data: data.replace("{{table}}", table).replace("{{readings}}", readings)
+    .replace("{{pair}}", monthFigure(...example)).replace("{{departures}}", departureFigure(...example)),
   method: method.replace("{{licenses}}", () => licenses),
 };
 const html = template.replace(/\{\{(\w+)}}/g, (_, field) => {

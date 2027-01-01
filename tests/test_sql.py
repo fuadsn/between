@@ -89,6 +89,28 @@ class SqlTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr.decode())
         self.assertEqual(result.stdout.decode(), EXPECTED)
 
+    def test_departures_include_both_other_labels_and_count_only_first_helpful(self):
+        result = self.query(tsv().encode(), QUERY.with_name("departures.sql"))
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        self.assertEqual(result.stdout.decode(), """\
+created_month,first_helpful,ended_nmr,ended_not_helpful,inferred_returns,no_later_change,later_changes,exceptions
+2024-08,2,0,0,2,0,2,0
+2024-09,6,1,1,2,2,4,0
+2024-10,5,0,0,3,0,3,3
+2026-11,1,0,0,1,0,1,0
+ALL,14,1,1,8,2,10,3
+""")
+
+    def test_departure_check_flags_unknown_status_and_same_time_exit(self):
+        data = tsv().replace(f"\t{R}\t{SEP + 2}\t{SEP + 2}", f"\t{R}\t{SEP + 2}\t{SEP + 1}")
+        data = data.replace(f"\t{N}\t{SEP + 2}\t{SEP + 2}", f"\tunknown\t{SEP + 2}\t{SEP + 2}")
+        result = self.query(data.encode(), QUERY.with_name("departures.sql"))
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        september = next(r for r in csv.DictReader(result.stdout.decode().splitlines())
+                         if r["created_month"] == "2024-09")
+        self.assertEqual(september["exceptions"], "2")
+        self.assertEqual(september["later_changes"], "3")
+
     def test_gap_query_uses_the_same_valid_later_changes(self):
         result = self.query(tsv().encode(), QUERY.with_name("gaps.sql"))
         self.assertEqual(result.returncode, 0, result.stderr.decode())

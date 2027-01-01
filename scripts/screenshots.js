@@ -24,7 +24,7 @@ async function cover() {
     topic.className = "setup";
     topic.textContent = "X’s Community Notes · September 2024";
     const sample = document.createElement("p");
-    sample.textContent = "6,345 marked Helpful first and last.\nInferred under X’s published rules.";
+    sample.textContent = "21.0% of 6,345 with Helpful at both ends.\nInferred under X’s published rules.";
     words.replaceChildren(topic, words.querySelector("h1"), sample);
   });
   await page.addStyleTag({ content: `
@@ -63,16 +63,24 @@ async function cover() {
   await page.close();
 }
 
-async function comparison() {
-  const page = await open(1440, 900, "#lab/HHHRH/HRHRH");
-  const [file] = await Promise.all([page.waitForEvent("download"), page.locator("#save-print").click()]);
-  await file.saveAs("docs/comparison.png");
+async function artwork(fragment, selector, name) {
+  const page = await open(1440, 900, fragment);
+  const [file] = await Promise.all([page.waitForEvent("download"), page.locator(selector).click()]);
+  if (file.suggestedFilename() !== `between-${fragment.slice(1).replace(/^(lab|compare)\//, "").replaceAll("/", "-")}.png`) {
+    throw Error(`Wrong selection for ${name}: ${file.suggestedFilename()}`);
+  }
+  await file.saveAs(`docs/${name}.png`);
   await page.close();
 }
 
 try {
-  await Promise.all([cover(), comparison()]);
-  console.log("Rendered docs/social.png and docs/comparison.png from the offline build.");
+  await Promise.all([
+    cover(),
+    artwork("#lab/HHHRH/HRHRH", "#save-print", "comparison"),
+    artwork("#compare/2024-09/2024-12/departures", "#save-months", "departures"),
+    artwork("#extra/three/HNRNRNRNH", "#save-extra", "experiment"),
+  ]);
+  console.log("Rendered the cover, history pair, departures and field experiment from the offline build.");
 } finally {
   await browser.close();
 }

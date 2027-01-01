@@ -17,31 +17,40 @@
     background: white;
 
     body:has(dialog:modal) { overflow: visible; }
-    nav, .skip, dialog, select, input, .stage, .onward, .beat a,
+    nav, .skip, dialog, select, input, .stage, .onward, .beat a, .months a[href^="#compare/"],
     button:not(.text-link, #alternatives *), #skyline, #arch-note span,
     .month-label svg, .clocks input:not(:checked) + label, .clocks label::before,
-    .lab-actions, #lab-hint, .edit-hint, .subtext, .chapter-foot, .share-fallback, footer .brand,
+    .lab-actions, #lab-hint, #map-history, .edit-hint, .subtext, .chapter-foot, .share-fallback, footer .brand,
+    #replay-example, #replay-why, #replay-help, .replay-rail, .levels.replay-legend, #lab:not([data-rewound]) #replay,
+    #saved-heading::before,
     .foldout:not([open]), #all-months summary, #pages, .steps label::before,
     .steps label::after, summary::after { display: none; }
     *, ::before, ::after { outline: 0 !important; box-shadow: none !important; filter: none !important; }
     .text-link, footer a { color: inherit; text-decoration: none; }
     .story, .chart-legend, .histogram, .trace, #marks { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .beat, .bench, .chart, tr, #fits, #growth { break-inside: avoid; }
+    .beat, .bench, .chart, tr, #fits, #extra, #growth { break-inside: avoid; }
     .mast { position: static; border-bottom: 1px solid; height: 15mm; }
     .mast::after { content: "X’s Community Notes  /  30 Dec 2026 export"; font: 500 10pt var(--mono); }
 
     /* The finding and the three readings remain visible at every scroll position. */
     .story, .beat { display: block; min-height: 0; }
-    .beat { padding: 6mm 0; margin: 0; }
+    .beat { padding: 5mm 0; margin: 0; }
     .beat + .beat { border-top: 1px solid var(--line); }
     .words, .tell label, .tell label:has(:checked), .words .setup, .story h1, .story h2 { color: inherit; }
     .words { font-size: 11.5pt; line-height: 1.4; }
-    .words > :is(p, fieldset) { max-width: none; text-wrap: pretty; }
+    .words > :is(p, fieldset, .clock-reading), .file-copy p { max-width: none; text-wrap: pretty; }
+    .words strong { color: inherit; }
     .story h1 { --size: 84pt; margin: 4mm 0 7mm; font-size: 30pt; line-height: 1; }
     .story h1, .story h2, .chapter h2 { letter-spacing: -.033em; word-spacing: .055em; }
     .story h1 .count { float: left; margin: 0 8mm 0 0; line-height: .8; }
     .story h2 { font-size: 21pt; max-width: 100%; line-height: 1.06; margin: 0 0 2.5mm; }
     .words p + p { margin-top: 2mm; }
+    #file .words { grid-template-columns: 1fr 1fr; gap: 7mm; }
+    .clock-example { width: 100%; font-size: 11pt; color: inherit; }
+    .timeline { --dip: 32px; --rail: 1.8em; margin: 2.5mm 0; font-size: 9.5pt; }
+    .timeline li::before, .timeline li.out::before { background: white; border: 2px solid currentColor; }
+    .clock-example dl { font-size: 9.5pt; padding-top: 2mm; }
+    .clock-example dd { font-size: 1.15em; }
     .tell { margin: 4mm 0 2mm; }
     .readings { display: grid; grid-template-columns: repeat(3, 1fr); }
     .tell legend { font-size: 10pt; }
@@ -52,7 +61,7 @@
     .sum b { color: var(--out); font-size: 27pt; }
 
     .chapter { padding: 0; break-before: page; }
-    .chapter h2, #data-heading, #lab-heading { font-size: 34pt; line-height: 1; }
+    .chapter h2, #data-heading, #lab-heading { font-size: 32pt; line-height: 1; }
     .chapter-head, .months .chapter-head { margin: 0 0 5mm; }
     .chapter-head .prose, .bench, .math { grid-template-columns: 1fr 1fr; gap: 7mm; }
     .chapter-head .prose { margin-top: 4mm; max-width: none; }
@@ -61,10 +70,10 @@
     .ledger dl div, .math h3, #month-table th { color: inherit; }
     .months { display: block; }
     .caution { margin: 0; font-size: 10pt; }
-    .calendar { flex-direction: row; padding: 4mm 0; margin-top: 6mm; }
+    .calendar { flex-direction: row; padding: 2.5mm 0; margin-top: 3mm; }
     .month-label { min-width: 0; min-height: 0; font-size: 15pt; white-space: nowrap; }
     #funnel { font-size: 10pt; text-align: right; }
-    .chart, .chart[data-clock] { --mark: var(--back); grid: auto / minmax(0, 1fr); gap: 5mm; margin: 6mm 0; }
+    .chart, .chart[data-clock] { --mark: var(--back); grid: auto / minmax(0, 1fr); gap: 3.5mm; margin: 4mm 0; }
     .result { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 7mm; }
     #chart-rate { grid-row: 1 / 3; font-size: 52pt; }
     .fraction { margin: 0; font-size: 14pt; }
@@ -73,15 +82,58 @@
     .clocks legend { float: left; padding: 0; font-size: 11pt; }
     .clocks label { min-height: 0; border: 0; font-size: 11pt; color: inherit; }
     .figure { grid-area: auto; }
-    .plot { height: 64mm; border-color: currentColor; }
+    .plot { height: 40mm; border-color: currentColor; }
     .scale span::after { border-color: #ddd; }
-    .below-chart { margin-top: 3mm; font-size: 10pt; }
+    .below-chart { margin-top: 3mm; font-size: 10pt; gap: 2mm 6mm; }
+    .day-actions { display: none; }
+    .day-picker { margin: 0; }
+    #day-result { font-size: 11pt; }
+    #compare { margin: 0; break-inside: avoid; }
+    .pair-head, .measure { grid-template-columns: 49% 1fr; gap: 3%; }
+    #compare-heading { font-size: 14pt; }
+    .pair-picks, .slope { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 4mm; }
+    .pair-picks .month-label { font-size: 10pt; color: inherit; border: none; justify-self: end; }
+    .pair-picks .month-label:last-child { grid-column: 2; }
+    .slope, .pair-value { height: auto; margin: 0; }
+    .pair-value { position: static; display: block; text-align: right; transform: none; width: auto; font-size: 9.5pt; }
+    .measure-copy { font-size: 9.5pt; }
+    .measure-copy h4, .measure-copy b, .pair-value strong { font-size: 10pt; color: inherit; }
+    .measure-copy h4 { display: inline; }
+    .measure-copy b { margin: 0; font-weight: 500; }
+    .measure-copy p { display: inline; margin: 0 0 0 .5em; font-size: 9pt; }
+    .slope svg, .slope::before, .slope::after, .pair-value::before, .pair-note span { display: none; }
+    .pair-note { font-size: 9pt; color: var(--soft); }
+    .pair-value strong { display: block; }
+    #month-pair { margin: 1.5mm 0; }
+    .measure { padding: 1mm 0; border-top: 1px solid var(--line); }
+    .measure-return .slope { margin: 0; }
+    #compare-views, .departure-value svg, .outcomes thead, .outcome-note, .outcomes td::before, .measure-copy .width-note { display: none; }
+    .departures .measure-copy p:not(.width-note) { display: block; margin: 0; }
+    .twins { text-align: right; gap: 4mm; }
+    .departure-value { text-align: right; font-size: 9.5pt; }
+    .departure-value strong { font-size: 10pt; margin: 0; }
+    .outcomes { margin: 0; font-size: 9.5pt; }
+    .outcomes col:first-child { width: 52%; }
+    .outcomes tr :is(th,td):nth-child(n) { padding: 0; border: 0; }
+    .outcomes td { text-align: right; }
+    .outcomes tr td:nth-child(2) { padding-right: 2mm; }
+    .exit-example { margin: 4mm 0; }
     #all-months { break-before: page; border: none; }
-    .table-box { overflow: visible; }
-    #month-table :is(td, th) { padding: .24em .32em; font-size: 10pt; line-height: 1.32; }
+    .rate-key { margin: 0 0 4mm; }
+    .rate-key p, .table-hint { font-size: 10pt; }
+    #sort-hint { display: none; }
+    .table-box { margin: 0; }
+    #month-table :is(td, th) { padding: .24em .3em; font-size: 10pt; line-height: 1.32; }
+    #month-table th button { display: inline; text-align: inherit; }
+    #month-table :is(td, tbody th) { white-space: nowrap; }
 
     .bench { align-items: start; padding: 4mm 0 7mm; }
-    .print-link:not(:empty) { display: block; width: fit-content; margin-bottom: 6mm; font: 500 10pt var(--mono); }
+    .print-link:not(:empty) { display: block; width: fit-content; margin-bottom: 4mm; font: 500 10pt var(--mono); }
+    #print-compare:not(:empty) { margin: 1.5mm 0 0; }
+    @media (scripting: none) {
+      #compare { margin-block: 1.5em; }
+      #lab { padding-bottom: 6mm; }
+    }
     #method-notes[open] { break-before: page; }
     #method-notes :is(h3, code, a) { color: inherit; }
     .editor h3, .ledger h3, .math h3 { font-size: 16pt; }
@@ -100,6 +152,13 @@
     .steps [value=H]:checked + b { color: white; background: #131929; border-color: #131929; }
     .steps [data-return] [value=H]:checked + b { background: white; color: var(--back); border-color: var(--back); }
     .steps [value=N]:checked + b { border-width: 3px; }
+    .steps [data-future] input[value]:checked + b { background: white; color: var(--faint); }
+    .steps [data-now] span { color: var(--back); text-decoration: underline; }
+    #replay, .replay-position { margin-top: 2mm; }
+    [data-rewound] :is(#example-title, #custom-title) { display: none; }
+    [data-rewound] #replay-title { display: inline; }
+    [data-rewound] .return-key::after { content: " Dashed steps come later."; }
+    #after-step { font-size: 11pt; }
     .ledger { padding: 4mm; border: 1px solid; border-radius: 0; background: none; }
     #verdict { min-height: 0; padding-block: 4mm; }
     #verdict strong { font-size: 18pt; }
@@ -110,7 +169,37 @@
     #alternatives button { padding: 2mm; }
     #alternatives code { font-size: 10pt; }
     #alternatives [aria-pressed=true] { border: 2px solid; }
-    .math, footer { padding-block: 5mm; }
+    #extra-heading, #growth summary { min-height: 0; font-size: 14pt; padding-block: 2.5mm; }
+    .extra-intro, .witness { column-gap: 6mm; margin: 0 0 4mm; }
+    .trial { display: block; }
+    #extra-options label:not(:has(:checked)), #extra-options span::before, .witness-actions, .dot-key, #dot-help, .dot-map { display: none; }
+    .maps { margin: 0; }
+    #extra-options label, #extra-options :checked + span { min-height: 0; color: inherit; font-size: 11pt; }
+    #extra-options [value=three]:checked + span::after {
+      content: "Previous status, second-last change time and total changes";
+      font-size: 9pt; font-weight: 500;
+    }
+    #extra-options legend { display: none; }
+    .experiment-result { gap: 5mm; }
+    .experiment-result span { max-width: none; font-size: 11pt; }
+    #extra .experiment-result strong { font-size: 25pt; color: var(--back); }
+    .squares { margin: 2mm 0; }
+    .squares figcaption { font-size: 10pt; }
+    .squares figcaption span { margin: 0; color: inherit; }
+    .witness { grid-template-columns: 43% 1fr; margin: 3mm 0; padding: 3mm 0 0; }
+    .sample code { color: inherit; font-size: 11pt; }
+    .sample strong { font-size: 10pt; }
+    .breakdown { display: block; margin: 3mm 0; padding: 2mm 0 0; }
+    .breakdown h3 { font-size: 11pt; }
+    .breakdown p, #match-groups :is(i, svg) { display: none; }
+    #match-groups { display: flex; gap: 6mm; margin-top: 1mm; font-size: 10pt; }
+    #match-groups a { display: grid; grid-template-columns: 1fr; gap: 0; padding: 0; min-height: 0; }
+    #match-groups span { text-align: left; }
+    .extra-static > div { font-size: 10pt; }
+    .math { padding-block: 2mm 4mm; }
+    .distribution-title, .example { margin-top: 3mm; }
+    .histogram { height: 20mm; margin-bottom: 4mm; }
+    footer { padding-block: 3mm; flex-direction: row; gap: 3mm; align-items: baseline; break-inside: avoid; }
     footer::after { content: "fuadsn.github.io/between/"; font: 500 10pt var(--mono); }
     .histogram { border-color: var(--soft); }
   }

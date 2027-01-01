@@ -7,6 +7,7 @@ const september = months.find(m => m.month === "2024-09");
 const format = n => n.toLocaleString("en-US");
 const desktop = { width: 1366, height: 900 };
 const phone = { width: 390, height: 844 };
+const dayHash = day => "#data/2024-09" + (day > 1 ? `/change/${day}` : "");
 
 async function open(page, hash = "") {
   await page.goto(site + hash);
@@ -42,6 +43,68 @@ test("moving across the fan previews different creation days without changing th
   await page.mouse.move(20, 350);
   await expect(caption).toHaveText(initial);
   await expect(page).toHaveURL(site);
+});
+
+test("pin a thread, leave the fan and follow the matching UTC day in the chart", async ({ page }) => {
+  await page.setViewportSize(desktop);
+  await open(page);
+  const caption = page.locator(".stage .caption");
+  const link = page.locator("#thread-link");
+  const initial = await caption.innerText();
+  await page.mouse.click(1250, 370);
+  const day = await dailyReading(caption);
+  await page.mouse.move(20, 350, { steps: 4 });
+  await expect(link).toHaveAttribute("href", dayHash(day));
+  await expect(link).toHaveAccessibleName(new RegExp(`Open ${day} September in the chart`));
+  await expect(page).toHaveURL(site);
+  await page.keyboard.press("Escape");
+  await expect(caption).toHaveText(initial);
+  await expect(link).toHaveCount(0);
+  await page.mouse.click(1250, 370);
+  await link.click();
+  await expect(page).toHaveURL(site + dayHash(day));
+  await expect(page.locator("#calendar")).toBeFocused();
+  await expect(page.locator("#day")).toHaveValue(String(day));
+  await expect(page.locator("#clock-change")).toBeChecked();
+  await expect(page.locator("#day-result")).toContainText(`September ${day} · ${september.days[day - 1].laterChange} of`);
+  await page.goBack();
+  await expect(page).toHaveURL(site);
+  await expect(page.locator("#finding")).toBeInViewport();
+});
+
+test("Enter at either end of the keyboard preview opens the chart and clears the pin", async ({ page }) => {
+  await page.setViewportSize(phone);
+  for (const [key, day] of [["End", 30], ["Home", 1]]) {
+    await open(page, "#record/0");
+    await page.locator("#thread-day").focus();
+    await page.keyboard.press(key);
+    const link = page.locator("#thread-link");
+    await expect(link).toHaveAttribute("href", dayHash(day));
+    await expect(link).toHaveAttribute("tabindex", "-1");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(site + dayHash(day));
+    await expect(page.locator("#calendar")).toBeFocused();
+    await expect(page.locator("#day")).toHaveValue(String(day));
+    await expect(link).toHaveCount(0);
+    await page.goBack();
+    await expect(page.locator("#finding")).toBeFocused();
+  }
+});
+
+test("the clock example separates first decision, last switch and subsequent score", async ({ page }) => {
+  await page.setViewportSize(phone);
+  await open(page, "#record/2");
+  await page.locator(".see-example").click();
+  await expect(page.locator("#file h2")).toBeFocused();
+  const example = page.locator(".clock-example");
+  await expect(example).toBeInViewport({ ratio: .99 });
+  await expect(example.locator("li")).toHaveText([
+    "09:00 Helpful", "10:00 Needs More Ratings", "11:00 Helpful", "12:00 Helpful",
+  ]);
+  await expect(example.locator("dt")).toHaveText(["Latest decision", "Last change", "Last score"]);
+  await expect(example.locator("dd")).toHaveText(["09:00", "11:00", "12:00"]);
+  await page.goBack();
+  await expect(page.locator("#clock h2")).toBeFocused();
 });
 
 test("the keyboard can read each of the 30 days, then leave the preview", async ({ page }) => {
@@ -94,6 +157,11 @@ for (const [width, height] of [[320, 480], [480, 320], [568, 320], [667, 375], [
       await page.locator(`.tell [value="${value}"]`).check();
       await fits("#clock .words");
     }
+    await page.locator(".see-example").press("Enter");
+    await expect(page.locator("#file h2")).toBeFocused();
+    await fits("#file .words");
+    await expect(page.locator(".clock-example time:visible")).toHaveText(["09:00", "10:00", "11:00", "12:00"]);
+    await expect(page.locator(".clock-example dd:visible")).toHaveText(["09:00", "11:00", "12:00"]);
   });
 }
 
@@ -285,6 +353,19 @@ test.describe("phone scrolling", () => {
     await expect(caption).toHaveText(initial);
     await expect(page).toHaveURL(site);
     expect(await page.evaluate(() => scrollY)).toBe(0);
+  });
+
+  test("a second tap on the pinned date opens its day without a hover", async ({ page }) => {
+    await open(page);
+    await page.touchscreen.tap(334, 236);
+    const day = await dailyReading(page.locator(".stage .caption"));
+    const link = page.locator("#thread-link");
+    await expect(link).toBeInViewport({ ratio: .99 });
+    expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await link.tap();
+    await expect(page).toHaveURL(site + dayHash(day));
+    await expect(page.locator("#calendar")).toBeFocused();
+    await expect(page.locator("#day")).toHaveValue(String(day));
   });
 
   test("cancelling a touch clears the preview without advancing the story", async ({ page, browserName }) => {

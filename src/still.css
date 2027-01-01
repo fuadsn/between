@@ -63,6 +63,15 @@
   .beat + .beat h2 { width: fit-content; max-width: min(15em, 100%); font-size: clamp(32px, 5.2vw, 90px); }
   .beat + .beat .words { font-size: clamp(17px, 1.45vw, 22px); text-wrap: pretty; }
   .beat + .beat .words :is(p, fieldset) { max-width: 36em; }
+  /* A minimum font size can make the four scores too wide for one line. */
+  .clock-example { container: clocks / inline-size; }
+  @container clocks (width < 16em) {
+    .clock-example :is(dl, figcaption) { flex-wrap: wrap; }
+    .timeline svg, .timeline li::before { display: none; }
+    .timeline ol { grid-template-columns: minmax(0, 1fr); gap: .5em; }
+    .timeline ol li { text-align: left; padding: 0; }
+    .timeline time { display: inline-block; height: auto; margin-right: 1em; }
+  }
   .readings { display: block; }
   .tell label { display: flex; }
   @media (min-width: 701px) {

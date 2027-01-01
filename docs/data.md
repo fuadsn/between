@@ -41,7 +41,29 @@ Of these notes, 2,379,074 fall in the 28 complete UTC creation months from Augus
 
 **Two different denominators.** Of the 6,345 with Helpful at both ends, 1,332 (21.0%) show evidence of a return. If we ask instead how many of the 8,367 ever left Helpful, the 2,022 whose last status was NMR also qualify. The two groups are disjoint: at least 3,354 (40.1%, rounded) left Helpful under the [updater assumptions](invariants.md). The file does not tell us how many times those 2,022 may have returned before their final NMR status.
 
+Across all 28 months, the minimum number that left is
+`firstHelpful − bothHelpful + laterChange` = 47,653 + 34,385 = **82,038 of 250,362 (32.8%)**.
+This counts each note once. [A separate SQL query](sql.md#count-departures) counts later changes directly among all notes first rated Helpful and distinguishes the two other final statuses.
+
+For [September and December 2024](https://fuadsn.github.io/between/#compare/2024-09/2024-12), the comparisons use three fractions:
+
+| Measure | September | December | Absolute gap in percentage points |
+| --- | ---: | ---: | ---: |
+| Ended Helpful among notes first rated Helpful | 6,345 / 8,367 | 9,213 / 12,222 | 0.5 |
+| Inferred returns among matching Helpful endpoints | 1,332 / 6,345 | 4,129 / 9,213 | 23.8 |
+| [Minimum departures](https://fuadsn.github.io/between/#compare/2024-09/2024-12/departures) among notes first rated Helpful | 3,354 / 8,367 | 7,138 / 12,222 | 18.3 |
+
+Subtract before rounding. The first row displays as 75.8% and 75.4%, but the unrounded difference is about 0.453 percentage points. The table sorts by the underlying values and preserves chronological order for ties. Totals divide the summed counts.
+
 Under the [published updater](https://github.com/twitter/communitynotes/blob/2fd4b7f37488c465577aada358382dd04d79fcbd/scoring/src/scoring/note_status_history.py#L104-L204), a later change into Helpful with an unchanged pair supports an inferred departure through NMR and return. It does not establish the departure time, duration away, number of reversals, visibility or which code ran historically. Both endpoints come from one [snapshot](https://github.com/twitter/communitynotes/blob/2fd4b7f37488c465577aada358382dd04d79fcbd/documentation/under-the-hood/download-data.md); months have unequal follow-up.
+
+## Daily counts and the offline check
+
+Each of the 852 UTC dates identifies the day a note was written. The daily CSV contains `bothHelpful` and the numbers with later decision, change and score times among that group. The [clock check](clocks.md) found that every one of the 202,709 matching endpoints had the same first and latest decision pair and a later score. Consequently `laterDecision` is zero and `laterScore` equals `bothHelpful` for every day. For example, [4 December 2024](https://fuadsn.github.io/between/#data/2024-12/change/4) has 265 matching endpoints, with 0 later decisions, 160 later changes and 265 later scores.
+
+**Method → Recount the original ZIP** checks the digest before inflating the TSV. A local worker builds an independent calendar, checks the clock order, counts both other final labels and counts later changes before filtering by final status. The page compares the result with every month and day in the embedded aggregates and checks the departure arithmetic. The ZIP stays on the device.
+
+## Independent September check
 
 To check September independently after verifying the digest, run the following in Bash or Zsh. The AWK program checks the row count through the end of the file, uses exact ID strings and exits with an error on any mismatch.
 

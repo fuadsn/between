@@ -35,7 +35,7 @@
 }
 .calendar:focus { outline: none; }
 .date-control { gap: 8px; }
-.date-control button:disabled { opacity: .3; pointer-events: none; }
+:is(.date-control, .day-actions) button:disabled { opacity: .3; pointer-events: none; }
 .month-label {
   position: relative;
   display: flex;
@@ -51,8 +51,9 @@
 .month-label:focus-within { outline: 3px solid var(--out); }
 .month-label svg { width: .7em; height: .7em; stroke-width: 2.4; color: var(--faint); }
 .month-label:hover svg { color: #fff; }
-#month { position: absolute; width: 100%; height: 100%; inset: 0; opacity: 0; cursor: pointer; }
-#month option { background: #fff; color: #000; }
+.month-label select { position: absolute; width: 100%; height: 100%; inset: 0; opacity: 0; cursor: pointer; }
+.month-label option { background: #fff; color: #000; }
+.month-label option:disabled { color: #666; }
 #funnel { font-size: 16px; text-align: right; letter-spacing: -.015em; line-height: 1.6; color: var(--soft); text-wrap: balance; }
 #funnel span { margin: 0 .4em; color: var(--faint); }
 #funnel b { font-weight: 700; color: #fff; }
@@ -88,7 +89,7 @@
 .clocks label:hover { color: #fff; }
 .clocks input:checked + label { color: #fff; }
 .clocks input:checked + label::before { border-color: var(--mark); background: var(--mark); }
-.clocks input:focus-visible + label { outline: 3px solid var(--out); outline-offset: 3px; }
+.clocks input:focus + label { outline: 3px solid var(--out); outline-offset: 3px; }
 
 .figure { grid-area: 1 / 2 / 3; min-width: 0; --scale-width: 34px; }
 .plot, .axis { margin-left: var(--scale-width); }
@@ -122,24 +123,89 @@
 .axis span { flex: 1; min-width: 0; display: flex; justify-content: center; font-size: 13px; letter-spacing: -.02em; color: var(--faint); }
 .axis .selected { position: relative; color: #fff; font-weight: 700; }
 .axis .selected::before { content: ""; position: absolute; top: -10px; width: 100%; border-top: 3px solid; }
-.below-chart { justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; margin-top: 20px; font-size: 15px; letter-spacing: -.015em; }
-#day-result { font-weight: 650; }
+.below-chart { justify-content: space-between; flex-wrap: wrap; gap: 14px 24px; margin-top: 20px; font-size: 15px; letter-spacing: -.015em; }
+.day-picker, .day-actions { display: flex; align-items: center; }
+.day-picker { width: 100%; gap: 16px; justify-content: space-between; }
+.day-actions { gap: 8px; }
+#day-result { font-size: clamp(16px, 1.3vw, 21px); font-weight: 600; line-height: 1.35; letter-spacing: -.025em; text-wrap: pretty; }
+#day-result b { color: var(--mark); font-weight: 750; margin-left: .25em; }
 .chart-legend { gap: 6px 20px; flex-wrap: wrap; color: var(--soft); }
 .chart-legend span { display: flex; align-items: center; gap: 8px; }
 .chart-legend span::before { content: ""; width: 12px; height: 7px; background: var(--mark); }
 .chart-legend span + span::before { width: 10px; height: 5px; background: #5e6c92; }
-.utc { margin-top: 8px; font-size: 14px; color: var(--faint); }
+.utc { font-size: 14px; color: var(--faint); }
 
-#month-table { width: 100%; border-collapse: collapse; text-align: right; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--soft); }
-#month-table caption { font-size: 15px; line-height: 1.4; text-align: left; padding-block: .25em 1.4em; color: var(--soft); }
-#month-table th { font-weight: 600; line-height: 1.3; letter-spacing: -.02em; color: #fff; }
+#all-months { border-bottom: 1px solid var(--line); font-size: clamp(.875rem, 1.2vw, 1.0625rem); }
+.rate-key { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1em 5%; margin-block: 1em 1.5em; }
+.rate-key p { font-size: clamp(16px, 1.25vw, 20px); letter-spacing: -.015em; text-wrap: pretty; color: var(--soft); }
+.rate-key b { display: block; font-size: 1.2em; letter-spacing: -.03em; color: var(--back); margin-bottom: .18em; }
+.rate-key p + p b { color: var(--out); }
+.table-hint { margin-bottom: 1em; font-size: 15px; color: var(--soft); text-wrap: pretty; }
+.scroll-hint { display: none; }
+.table-box { margin-bottom: 24px; }
+#month-table { width: 100%; border-spacing: 0; text-align: right; font-variant-numeric: tabular-nums; color: var(--soft); }
+#month-table th { font-weight: 650; line-height: 1.25; letter-spacing: -.02em; color: #fff; }
+#month-table thead th { font-variant-numeric: normal; }
 #month-table th:first-child { text-align: left; }
-#month-table td, #month-table th { padding: .7em .16em; border-top: 1px solid var(--line); }
-#month-table td:nth-child(2) { color: var(--back); font-weight: 650; }
-#month-table caption span { display: none; }
-#month-table tfoot :is(td,th) { border-color: currentColor; }
-#month-table tr:hover { background: #ffffff0f; }
-.table-box { padding-bottom: 24px; overflow-x: auto; }
+#month-table :is(td, th) { padding: .72em .55em; border-top: 1px solid var(--line); }
+#month-table :is(td, th):nth-child(2) { color: var(--back); }
+#month-table :is(td, th):nth-child(3) { color: var(--out); }
+#month-table .rate { font-weight: 700; }
+#month-table tfoot :is(td,th) { border-color: currentColor; font-weight: 750; }
+
+@media screen {
+  /* Measure inside the disclosure. When it's closed, Chromium can cache
+     its old font size across a change in the reader's text settings. */
+  .table-body { container: months / inline-size; }
+  .table-box {
+    max-height: max(18em, 72svh); overflow: auto;
+    --visible: 8;
+    scroll-padding-inline-start: max(100% / var(--visible), 6.625em, 4.575lh);
+  }
+  #month-table { width: calc(800% / var(--visible)); min-width: max(53em, 36.6lh); table-layout: fixed; }
+  #month-table :is(td, tbody th) { white-space: nowrap; }
+  #month-table thead th { position: sticky; top: 0; z-index: 2; background: #000; }
+  #month-table th:first-child { position: sticky; left: 0; background: #000; border-right: 1px solid var(--line); }
+  #month-table thead th:first-child { z-index: 3; }
+  #month-table tbody tr:hover :is(th, td) { background-color: var(--lift); }
+  #month-table th:has(button) { padding: 0; }
+  #month-table button {
+    display: flex; align-items: center; justify-content: flex-end; gap: .35em;
+    min-height: max(44px, 3.75em); width: 100%; padding: .45em .55em .45em .35em;
+    letter-spacing: inherit; text-align: inherit; text-wrap: balance; outline-offset: -3px;
+  }
+  #month-table th:first-child button { justify-content: flex-start; }
+  #month-table button:hover { background: var(--lift); }
+  #month-table button::after {
+    content: ""; width: .38em; height: .38em; flex: none;
+    border: solid var(--faint); border-width: 0 1.5px 1.5px 0; transform: translateY(-.1em) rotate(45deg);
+  }
+  #month-table th[aria-sort] button { box-shadow: inset 0 -2px currentColor; }
+  #month-table th[aria-sort] button::after { border-color: currentColor; border-width: 0 2px 2px 0; }
+  #month-table th[aria-sort=ascending] button::after { transform: translateY(.1em) rotate(225deg); }
+  #month-table .rate::after {
+    content: ""; display: block; margin-top: .2em; height: 2px;
+    background: linear-gradient(to right, currentColor var(--share), var(--line) var(--share));
+  }
+  @container months (width < 53em) or (width < 36.6lh) {
+    .scroll-hint { display: inline; }
+    .table-box { --visible: 7; }
+  }
+  /* Show whole columns on first opening. Each needs just over 6.6em. */
+  @container months (width < 46.5em) { .table-box { --visible: 6; } }
+  @container months (width < 40em) { .table-box { --visible: 5; } }
+  @container months (width < 33.25em) { .table-box { --visible: 4; } }
+  @container months (width < 26.6em) { .table-box { --visible: 3; } }
+  @container months (width < 38rem) {
+    .rate-key { grid-template-columns: minmax(0, 1fr); margin-top: .45em; }
+  }
+  /* At high text zoom, leave the full width for the column in view. */
+  @container months (width < 16em) or (width < 11lh) {
+    .table-box { scroll-padding-inline-start: 0; }
+    #month-table tbody th:first-child, #month-table tfoot th:first-child { position: static; }
+    #month-table thead th:first-child { left: auto; }
+  }
+}
 
 .months:has(#skyline[hidden]) {
   display: block;
@@ -170,9 +236,25 @@
   .axis span:not(:nth-child(5n + 5),:first-child,.selected), .axis .adjacent { visibility: hidden; }
 }
 @media (max-width: 800px) {
-  .chart { grid: auto / 1fr; gap: 28px; }
+  .chart { grid: auto / 1fr; gap: 24px; }
   .clocks { grid-row: auto; margin: 0; }
   .figure { grid-area: auto; }
+  .below-chart { gap: 8px 24px; }
+  .day-picker { margin-bottom: 8px; }
+}
+@media screen and (max-width: 800px) {
+  html:not([data-large]) {
+    .clocks { grid-template-columns: 1.18fr 1fr .86fr; }
+    .clocks label {
+      min-height: 46px; font-size: clamp(13px, 3.8vw, 17px);
+      justify-content: center; letter-spacing: -.02em;
+      border-top: none; border-bottom: 2px solid var(--line);
+    }
+    .clocks input:checked + label { border-color: var(--mark); }
+    .clocks input:focus + label { outline-offset: -2px; }
+    .clocks label::before { display: none; }
+    .clocks legend { padding: 0; }
+  }
 }
 @media (max-width: 600px) {
   #skyline { height: 250px; }
@@ -181,19 +263,17 @@
   .date-control { width: 100%; justify-content: space-between; }
   .month-label { font-size: clamp(18px, 5.6vw, 23px); min-width: 0; }
   #funnel { font-size: 15px; line-height: 1.5; }
-  #chart-rate { font-size: clamp(72px, 25vw, 110px); }
+  .chart { margin-block: 26px 40px; gap: 20px; }
+  #chart-rate { font-size: clamp(72px, 22vw, 104px); }
   .figure { --scale-width: 29px; }
-  .plot { --plot-height: 250px; }
+  .plot { --plot-height: clamp(170px, 25svh, 250px); }
   .axis span:last-child { justify-content: flex-end; }
   .axis span:last-child::before { right: 0; }
   .below-chart { margin-top: 16px; }
-  #month-table { min-width: 430px; font-size: 14px; }
-  #month-table caption { position: sticky; left: 0; max-width: var(--frame); }
-  #month-table td, #month-table th { padding: .85em .35em; }
-  #month-table th:first-child { position: sticky; left: 0; white-space: nowrap; background: #000; border-right: 1px solid var(--line); }
-}
-@media screen and (max-width: 485px) {
-  #month-table caption span { display: inline; }
+  .day-picker { gap: 10px; }
+  .day-actions { gap: 5px; }
+  #day-result { text-wrap: balance; }
+  #day-result b { margin-left: 0; }
 }
 @media (forced-colors: active) {
   .months { display: block; }
@@ -202,5 +282,6 @@
   .chart-legend span::before { forced-color-adjust: none; background: Highlight; }
   .chart-legend span + span::before { background: CanvasText; height: 3px; }
   .clocks input:checked + label::before { forced-color-adjust: none; background: Highlight; }
-  .date-control button:disabled { opacity: 1; color: GrayText; }
+  :is(.date-control, .day-actions) button:disabled { opacity: 1; color: GrayText; }
+  #month-table th[aria-sort] button { text-decoration: underline; text-underline-offset: .25em; }
 }

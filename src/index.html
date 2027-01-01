@@ -37,11 +37,11 @@
   </header>
   <main>
     <section class="story" id="record" aria-labelledby="finding" tabindex="-1">
-      <div class="stage" aria-hidden="true">
-        <canvas></canvas>
+      <div class="stage">
+        <canvas aria-hidden="true"></canvas>
         <noscript>
           <span id="record/0"></span>
-          <svg class="still" viewBox="0 0 1000 1000" preserveAspectRatio="none">
+          <svg aria-hidden="true" class="still" viewBox="0 0 1000 1000" preserveAspectRatio="none">
             <defs>
               <linearGradient id="light" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1000">
                 <stop stop-color="white"/><stop offset=".045" stop-color="#457cff"/>
@@ -54,34 +54,57 @@
           </svg>
         </noscript>
         <i class="knot"></i><i class="knot"></i>
-        <p class="pole"><span>First decision</span> <b>Helpful</b></p>
-        <p class="pole"><span>Last status</span> <b>Helpful</b></p>
-        <p class="tally"><b>5,013</b> <span>show no later change</span></p>
-        <p class="caption">One note per thread. Pick one to see the day it was written.</p>
+        <p class="pole" aria-hidden="true"><span>First decision</span> <b>Helpful</b></p>
+        <p class="pole" aria-hidden="true"><span>Last status</span> <b>Helpful</b></p>
+        <p class="tally" aria-hidden="true"><b>5,013</b> <span>show no later change</span></p>
+        <p class="caption" aria-hidden="true">One note per thread. Pick a thread to pin its day.</p>
       </div>
       <div class="beats">
         <div class="beat">
           <div class="words">
             <p class="setup">6,345 Community Notes written in September 2024: Helpful&nbsp;first, Helpful&nbsp;last.</p>
             <h1 id="finding"><span class="count">1,332</span> <span class="out">left Helpful</span> <span class="back">and came back.</span></h1>
-            <p>We infer each return from one timestamp and X’s published rules.</p>
+            <p>That’s <strong>21.0%</strong>, inferred from one timestamp and X’s published rules.</p>
             <a class="onward" href="#record/2">How we know <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
-            <input id="thread-day" type="range" class="visually-hidden" min="1" max="30" value="1" aria-label="Day written in September 2024, UTC" hidden>
+            <input id="thread-day" type="range" class="visually-hidden" min="1" max="30" value="1" aria-label="Day written in September 2024, UTC" aria-description="Use the arrow keys to choose a day. Press Enter to open it in the chart." hidden>
           </div>
         </div>
         <div class="beat" id="file">
           <div class="words">
-            <noscript><span id="record/1"></span></noscript>
-            <h2>Two decisions, one timestamp.</h2>
-            <p>For all 6,345 notes, X’s first and latest decisions both say Helpful at the same time.</p>
-            <p>Those fields skip Needs More Ratings. A note can lose Helpful, wait for more ratings and regain Helpful without changing either field.</p>
+            <div class="file-copy">
+              <noscript><span id="record/1"></span></noscript>
+              <h2>One clock skips the return.</h2>
+              <p>All 6,345 notes have matching first and latest decision times.</p>
+              <p>The latest decision misses a trip to Needs More Ratings and back.</p>
+            </div>
+            <figure class="clock-example">
+              <figcaption>One invented history <span>4 scores</span></figcaption>
+              <div class="timeline">
+                <svg aria-hidden="true" viewBox="0 0 400 100" preserveAspectRatio="none">
+                  <path class="out" d="M50 0C100 0 100 100 150 100"/>
+                  <path class="back" d="M150 100C200 100 200 0 250 0"/>
+                  <path d="M250 0H350"/>
+                </svg>
+                <ol>
+                  <li><time>09:00</time> Helpful</li>
+                  <li class="out"><time>10:00</time> Needs More Ratings</li>
+                  <li class="back"><time>11:00</time> Helpful</li>
+                  <li><time>12:00</time> Helpful</li>
+                </ol>
+              </div>
+              <dl>
+                <div><dt>Latest decision</dt><dd>09:00</dd></div>
+                <div><dt>Last change</dt><dd>11:00</dd></div>
+                <div><dt>Last score</dt><dd>12:00</dd></div>
+              </dl>
+            </figure>
           </div>
         </div>
         <div class="beat" id="clock">
           <div class="words">
             <noscript><span id="record/2"></span></noscript>
             <h2>Which clock moved?</h2>
-            <p>All 6,345 end on Helpful. If the status changed later, the last switch was a return.</p>
+            <p>All 6,345 end on Helpful. A later change means a return.</p>
             <fieldset class="tell">
               <legend>Notes with a time after first Helpful</legend>
               <div class="readings">
@@ -90,7 +113,10 @@
                 <label><input type="radio" name="tell" value="score"><span>Last score</span> <b>6,345</b></label>
               </div>
             </fieldset>
-            <p id="tell-note" role="status">Only this clock tracks every change of status.</p>
+            <div class="clock-reading">
+              <p id="tell-note" role="status">Only this clock tracks every status change.</p>
+              <a class="see-example" href="#record/1"><span>See <span>a four-score </span>example</span> <svg class="up" aria-hidden="true"><use href="#arrow"/></svg></a>
+            </div>
             <noscript><p>The latest decision skips Needs More Ratings. The last score advances even if the status stays the same. Only the last change tracks a switch.</p></noscript>
           </div>
         </div>
@@ -98,7 +124,7 @@
           <div class="words">
             <h2>How many ever left?</h2>
             <p>Of 8,367 September notes first rated Helpful, 2,022 ended on Needs More Ratings. Add the 1,332 inferred returns: at least 3,354 left.</p>
-            <p class="sum"><b>40.1%</b> or more.</p>
+            <p class="sum"><b>40.1%</b> <a href="#compare/2024-09/2024-12/departures" aria-label="Compare months by departures">Compare months <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a></p>
             <a class="onward" href="#lab/HHHRH/HRHRH">Can we count every return? <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
           </div>
         </div>

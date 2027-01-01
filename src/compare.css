@@ -1,0 +1,236 @@
+/* Two lines on one percentage scale. Keep the figures at the height of
+   their dots; the first group of notes narrows to the second. */
+#compare {
+  --key: max(30%, 280px);
+  --side: 26%;
+  --half: clamp(190px, 16vw, 280px);
+  margin-top: clamp(50px, 6vw, 96px);
+  scroll-margin-top: clamp(28px, 6svh, 90px);
+}
+#compare-heading { font-size: clamp(40px, 3.86vw, 68px); letter-spacing: -.048em; text-wrap: balance; }
+#compare-month { color: #fff; }
+.pair-head, .measure { display: grid; grid-template-columns: var(--key) minmax(0, 1fr); gap: 4%; align-items: center; }
+.pair-picks { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+.pair-picks .month-label {
+  justify-self: start; min-width: 0; font-size: clamp(20px, 1.9vw, 32px); gap: .3em;
+  border-bottom: 1px solid var(--faint);
+}
+.pair-picks .month-label:last-child { justify-self: end; }
+.pair-picks .short-name { display: none; }
+#compare-views { display: flex; align-items: center; width: fit-content; gap: 1.5em; margin-top: 10px; }
+#compare-views label {
+  position: relative; display: flex; align-items: center; min-height: 44px;
+  font-size: clamp(16px, 1.28vw, 21px); letter-spacing: -.025em; font-weight: 600; color: var(--soft);
+}
+#compare-views input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+#compare-views label:hover, #compare-views :checked + span { color: #fff; }
+#compare-views :checked + span { text-decoration: underline 2px; text-underline-offset: .52em; }
+#compare-views label:has(:focus-visible) { outline: 3px solid var(--out); outline-offset: 4px; }
+@media screen and (min-width: 961px) {
+  .pair-head { row-gap: 0; }
+  .pair-picks { grid-column: 2; grid-row: 1 / 3; }
+  /* Fixed-layout tables can't resolve max() in a column width. Give both
+     drawings and the table a plain percentage to keep their centers aligned. */
+  #compare:has(#view-departures:checked), .departures { --key: 30%; }
+  .pair-head:has(#view-departures:checked) .pair-picks {
+    grid-template-columns: 1fr 0 1fr; gap: 0;
+    & > * { justify-self: center; }
+  }
+}
+#month-pair { margin: clamp(24px, 3vw, 56px) 0; }
+.measure-copy { font-size: clamp(16px, 1.28vw, 21px); letter-spacing: -.02em; color: var(--soft); }
+.measure-copy h4 { color: #fff; font-size: 1.54em; letter-spacing: -.042em; line-height: 1.12; font-weight: 720; }
+.measure-copy p { margin-top: .35em; text-wrap: pretty; }
+.measure-copy b { display: block; margin-top: .7em; font-weight: 600; color: #fff; }
+.measure-return .measure-copy :is(h4,b), .measure-return .slope { color: var(--back); }
+.slope { position: relative; height: var(--half); }
+.slope svg {
+  display: block; width: calc(100% - 2 * var(--side)); height: 100%; margin-inline: auto;
+  border-inline: 1px solid var(--line); stroke-width: 2.5; overflow: visible;
+  background: repeating-linear-gradient(var(--line) 0 1px, transparent 1px 20%);
+}
+.measure-return svg { border-bottom: 1px solid var(--line); }
+.slope line { filter: drop-shadow(0 0 6px currentColor); }
+.slope::before, .measure-return .slope::after {
+  position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%);
+  padding: 0 .65em; background: #000; color: var(--faint); font: 500 12px/1.2 var(--mono);
+}
+.measure-end .slope::before { content: "100%"; }
+.measure-return .slope::before { content: "50%"; }
+.measure-return .slope::after { content: "0%"; top: 100%; }
+.pair-value {
+  position: absolute; top: var(--y); width: var(--side); left: 0;
+  transform: translateY(-50%); display: grid; gap: .6em;
+  font-size: clamp(14px, 1.15vw, 19px); letter-spacing: -.02em; white-space: nowrap;
+}
+.pair-value:last-child { left: auto; right: 0; text-align: right; }
+.pair-value::before {
+  content: ""; position: absolute; top: 50%; right: 0; transform: translate(50%, -50%); z-index: 1;
+  width: .95em; height: .95em; background: currentColor; border: .15em solid #000; border-radius: 50%;
+  box-shadow: 0 0 0 1.5px currentColor, 0 0 20px currentColor;
+}
+.pair-value:last-child::before { left: 0; right: auto; transform: translate(-50%, -50%); }
+.pair-value strong { font-size: clamp(38px, 4.25vw, 78px); letter-spacing: -.06em; line-height: 1; font-weight: 800; }
+.pair-value span:last-child { color: var(--soft); }
+.pair-note { font-size: 15px; color: var(--faint); text-wrap: pretty; max-width: 54em; line-height: 1.5; }
+.pair-actions { margin-top: 24px; }
+.pair-actions a::after { content: "↗"; }
+
+/* The base of each drawing is 100% of the notes first rated Helpful.
+   The table below gives the three counts in the same order. */
+.departures :is(.measure-copy h4, .measure-copy b) { color: var(--out); }
+.twins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.measure-copy .width-note { margin-top: 1.6em; font-size: .9em; max-width: 20em; text-wrap: balance; }
+.departure-value { text-align: center; font-size: clamp(14px, 1.15vw, 19px); color: var(--soft); }
+.departure-value strong {
+  color: var(--out); display: block; font-size: clamp(44px, 5vw, 85px); letter-spacing: -.06em;
+  line-height: 1; margin-bottom: .15em; font-weight: 800;
+}
+.departure-value svg { width: 90%; height: auto; display: block; margin: 1.2em auto 0; overflow: visible; }
+.departure-value circle { fill: #fff; stroke: none; filter: drop-shadow(0 0 8px white); }
+.departure-value g { stroke: currentColor; stroke-width: 2.1; }
+.departure-value g.same { color: var(--faint); stroke-width: 1.4; }
+.departure-value .base { stroke-width: 16; stroke-linecap: butt; filter: drop-shadow(0 0 9px currentColor); }
+.outcomes {
+  width: 100%; margin-top: 1.5em; border-collapse: collapse; table-layout: fixed;
+  font-size: clamp(16px, 1.32vw, 22px); font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+}
+.outcomes col:first-child { width: 34%; }
+.outcomes th, .outcomes td { padding: .4em 0; font-weight: 600; text-align: center; border-top: 1px solid var(--line); }
+.outcomes th:first-child { text-align: left; }
+.outcomes thead, .outcomes .same { color: var(--soft); }
+.outcomes thead th { font-size: .85em; font-weight: 500; }
+.outcomes .n :is(th, td) { border-color: var(--soft); font-weight: 750; }
+.outcomes tr.back td::before, .outcomes tr.n td::before {
+  content: "+"; position: absolute; transform: translateX(-1.5em); font-weight: 500;
+}
+.outcomes tr.n td::before { content: "="; }
+.outcome-note { margin-top: 1em; font-size: clamp(16px, 1.25vw, 20px); color: var(--soft); text-wrap: pretty; }
+.exit-example { scroll-margin-top: 40px; margin-block: 3em; }
+
+/* When the reader enlarges the text, give each label a full line above its
+   two values. A thousands separator or a percent sign must stay with its number. */
+@media screen {
+  .departures { container: breakdown / inline-size; }
+  @container breakdown (width < 16em) or (width < 11.7lh) {
+    .departure-value .visually-hidden { position: static; clip-path: none; white-space: normal; margin: 0; }
+    .departures .twins .departure-value strong { font-size: clamp(1.25rem, 6.4vw, 2rem); }
+    .outcomes, .outcomes thead, .outcomes tbody { display: block; }
+    .outcomes colgroup, .outcomes tr.back td::before, .outcomes tr.n td::before { display: none; }
+    .outcomes tr {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .5em;
+      padding-block: .45em; border-top: 1px solid var(--line);
+    }
+    .outcomes tr :is(td, th):nth-child(n) { padding: 0; text-align: center; border: 0; }
+    .outcomes th:first-child { grid-column: 1 / -1; margin-bottom: .25em; }
+    .outcomes tr.n { border-color: var(--soft); }
+  }
+}
+
+@media screen and (max-width: 1100px) {
+  #compare { --side: 30%; }
+}
+@media screen and (max-width: 960px) {
+  #compare { --side: 26%; --half: clamp(128px, 22vw, 176px); }
+  .pair-head, .measure { display: block; }
+  #compare-heading { font-size: clamp(32px, 6.4vw, 46px); }
+  .pair-picks { margin-top: 26px; }
+  .measure-copy {
+    display: flex; align-items: baseline; flex-wrap: wrap; gap: .2em .75em;
+    padding-top: 18px; border-top: 1px solid var(--line);
+  }
+  .measure-copy h4 { font-size: 1.36em; }
+  .measure-copy p { order: 1; width: 100%; margin: 0; }
+  .measure-copy b { margin: 0 0 0 auto; font-size: .94em; }
+  .measure + .measure { margin-top: 24px; }
+  .slope { margin-top: 16px; }
+  .measure-end svg { border-bottom: 1px solid var(--line); }
+  .measure-end .slope::after {
+    content: "50%"; position: absolute; top: 100%; left: 50%; transform: translate(-50%, -50%);
+    padding: 0 .65em; background: #000; color: var(--faint); font: 500 12px/1.2 var(--mono);
+  }
+  .measure-return .slope { margin-top: 40px; }
+  .pair-value strong { font-size: clamp(36px, 7.1vw, 56px); }
+  .twins { margin-top: 1.6em; }
+  .width-note { display: none; }
+  .outcomes col:first-child { width: 47%; }
+  .outcomes :is(td,th):nth-child(2), .outcomes :is(td,th):last-child { padding-inline: 0; text-align: right; }
+}
+@media screen and (max-width: 620px) {
+  #compare { --side: 34%; --half: 120px; }
+  .pair-picks { gap: 6px; margin-top: 18px; }
+  .pair-picks .month-label { font-size: clamp(17px, 4.85vw, 22px); }
+  .pair-picks .short-name { display: inline; }
+  .pair-picks .full-name { display: none; }
+  .measure-copy { display: block; font-size: 15px; }
+  .measure-copy p { margin: .25em 0; }
+  .pair-value { font-size: clamp(12px, 3.35vw, 15px); gap: .45em; }
+  .pair-value strong { font-size: clamp(26px, 7.7vw, 42px); }
+  .pair-value::before { width: .72em; height: .72em; }
+  #month-pair { margin-bottom: 38px; }
+  .pair-actions { gap: 0 18px; }
+  .pair-note { font-size: 14px; }
+  #compare-views { gap: 1.25em; }
+  .twins { margin-top: 18px; }
+  .departure-value { font-size: clamp(13px, 3.6vw, 16px); }
+  .departure-value strong { font-size: 10.5vw; }
+  /* Avoid aliasing the closely spaced curves on a small drawing. */
+  .departure-value .detail { display: none; }
+  .departure-value g { stroke-width: 4.5; }
+  .departure-value g.same { stroke-width: 3.5; }
+  .departure-value circle { r: 14px; }
+  .outcomes { margin-top: 1.25em; font-size: clamp(14px, 3.8vw, 16px); }
+  .outcomes col:first-child { width: 46%; }
+  .outcomes th { line-height: 1.28; text-wrap: pretty; }
+  .outcomes tr.back td::before, .outcomes tr.n td::before { transform: translateX(-1.2em); }
+  .outcome-note { font-size: 15px; }
+}
+@media screen and (max-width: 380px) {
+  #compare { --side: 37%; }
+}
+@media (forced-colors: active) {
+  .slope line { stroke: CanvasText; filter: none; }
+  .measure-return line { stroke-dasharray: 6 6; }
+  .pair-value::before { forced-color-adjust: none; color: CanvasText; border-color: Canvas; }
+  .pair-picks .month-label:focus-within { outline-color: Highlight; }
+  #compare-views label:has(:focus-visible) { outline-color: Highlight; }
+  .departure-value svg, .width-note { display: none; }
+}
+@media (scripting: none) {
+  #compare-views { display: none; }
+  .pair-picks :is(button, svg, select) { display: none; }
+  .pair-picks .month-label { border-bottom: none; }
+  .pair-picks .month-label:last-child { grid-column: 3; }
+  #compare { margin-bottom: 2em; }
+  .exit-example .departure-value .visually-hidden { position: static; clip-path: none; white-space: normal; margin: 0; }
+}
+@media screen and (scripting: none) {
+  /* There is no script to detect minimum font sizes here. Keep a static
+     pair of text columns when the graph can't fit the reader's type. */
+  #compare { container: pair / inline-size; }
+  @container pair (width < 24em) {
+    .departures .twins .departure-value strong { font-size: clamp(1.25rem, 6.4vw, 2.75rem); }
+  }
+  /* The frame is about 35 of these units wide at normal text size. This
+     also catches text-only zoom on a wide screen, where 22rem still fits. */
+  #month-pair { container: ratios / inline-size; font-size: min(2.5vw, 48px); }
+  @container ratios (width < 31em) {
+    .slope { display: grid; grid-template-columns: 1fr 1fr; height: auto; margin-block: 1em; gap: .5em; }
+    .slope svg, .slope::before, .slope::after, .pair-value::before { display: none; }
+    .pair-value { position: static; width: auto; transform: none; white-space: normal; font-size: 1rem; }
+    .pair-value strong { font-size: 1.65rem; }
+  }
+  @container pair (width < 22em) {
+    .pair-picks { grid-template-columns: minmax(0, 1fr) 0 minmax(0, 1fr); }
+    .slope { display: flex; justify-content: space-between; height: auto; margin-top: 1em; gap: .75em; }
+    .slope svg, .slope::before, .slope::after, .pair-value::before { display: none; }
+    .pair-value { position: static; width: auto; transform: none; white-space: normal; }
+    .pair-value strong { font-size: min(1.7em, 9vw); }
+  }
+  @container pair (width < 17em) {
+    .outcomes tr.back td::before, .outcomes tr.n td::before { display: none; }
+    .slope { flex-direction: column; }
+    .pair-value, .pair-value:last-child { text-align: left; gap: .2em; }
+    .pair-value .visually-hidden { position: static; width: auto; height: auto; clip-path: none; white-space: normal; }
+  }
+}

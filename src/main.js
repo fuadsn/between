@@ -2,8 +2,10 @@ import { bindChecks } from "./checks.js";
 import { bindStory } from "./story.js";
 import { readLink, writeLink } from "./link.js";
 import { bindData } from "./data.js";
+import { bindCompare } from "./compare.js";
+import { bindExtra } from "./extra.js";
 import { bindLab } from "./lab.js";
-import { comparisonPrint } from "./print.js";
+import { comparisonPrint, dayPrint, departurePrint, extraPrint, monthPrint } from "./print.js";
 import { save } from "./download.js";
 
 const get = id => document.getElementById(id);
@@ -23,17 +25,35 @@ new ResizeObserver(fitText).observe(measure);
 
 const clearShare = new Map();
 
-// Replace the current entry when a reader changes a selection. Back still
-// returns to the preceding section, even after trying many different paths.
-function remember(state) {
-  const hash = writeLink(state);
-  clearShare.get(state.section)?.();
-  if (hash === location.hash) return;
+// WebKit rejects frequent replaceState calls, including a held arrow key
+// across the 19,683 histories. Allow a burst of ordinary edits, then write
+// at most once per interval. The drawings, downloads and Copy use live state.
+const interval = 400, burst = 15 * interval;
+let nextWrite = -burst;
+let pending, timer;
+function flushLink() {
+  clearTimeout(timer);
+  const edit = pending;
+  pending = undefined;
+  if (!edit || edit.from !== location.hash || edit.hash === edit.from) return;
   try {
-    history.replaceState(null, "", hash);
+    history.replaceState(null, "", edit.hash);
+    nextWrite = Math.max(nextWrite, performance.now() - burst) + interval;
   } catch {
     // Some local file viewers prohibit changing a URL. Copy link still works.
   }
+}
+
+// Replace the current entry when a reader changes a selection. Back still
+// returns to the preceding section, even after trying many different paths.
+function remember(state) {
+  if (state.section === "lab" || state.section === "extra") mapHistory();
+  clearShare.get(state.section)?.();
+  pending = { from: location.hash, hash: writeLink(state) };
+  clearTimeout(timer);
+  const wait = nextWrite - performance.now();
+  if (wait > 0) timer = setTimeout(flushLink, Math.min(interval, wait));
+  else flushLink();
 }
 
 const method = get("method");
@@ -63,21 +83,53 @@ method.addEventListener("click", e => {
 
 const story = bindStory();
 const data = bindData(remember);
+const compare = bindCompare(remember);
 const lab = bindLab(remember);
+const extra = bindExtra(remember);
+const experiments = { data, compare, lab, extra };
+const printMedia = matchMedia("print");
+let printFocus;
+
+// The maps contain only complete nine-step histories. Let readers reach
+// an exact dot from the editor without changing the field being tested.
+function mapHistory() {
+  const link = get("map-history");
+  const { a, step } = lab.state();
+  link.hidden = step !== 9;
+  if (!link.hidden) link.href = writeLink({ section: "extra", field: extra.state().field, trace: a });
+}
 
 // Tab may expose a sliver of a radio or leave the ZIP chooser behind the
 // sticky header. After native focus scrolling, reveal the visible choice and
 // its reading. Keep the scroll inside the dialog while it's open.
 function revealControl({ target }) {
-  if (!target.matches(":is(a,button,summary,input,select):focus-visible")) return;
+  if (target === printFocus) return; // Returning from print restores the exact scroll position.
+  // WebKit drops :focus-visible when an arrow moves to a sibling radio.
+  // A longer reading can then push the selected clock below the viewport.
+  if (!target.matches(":is(a,button,summary,input,select):focus-visible, :is(.clocks, #replay-steps, #compare-views, #extra-options) input:focus")) return;
   requestAnimationFrame(() => {
     if (target !== document.activeElement) return;
+    if (target.id === "dot-index") return extra.reveal();
+    // Native Tab scrolling may expose only part of a column, including
+    // behind the sticky month. Use the table's scroll padding on both edges.
+    if (target.matches("#month-table button")) {
+      target.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+    }
     const dialog = target.closest("dialog");
     const header = dialog?.querySelector("header").getBoundingClientRect().bottom ?? 0;
     const group = target.closest(".clocks, [role=radiogroup], .plot, .zip-actions label") ?? target;
-    const reading = target.id === "day" ? get("day-result") : target.id === "arch" ? get("skyline").querySelector(".peek") : group;
-    const top = group.getBoundingClientRect().top - header - 8;
-    const bottom = reading.getBoundingClientRect().bottom - innerHeight + 8;
+    const reading = target.id === "day" ? get("day-result") : target.id === "arch" ? get("skyline").querySelector(".peek")
+      : target.name === "extra" ? document.querySelector(".experiment-result")
+      : group.id === "replay-steps" ? get("verdict") : group;
+    let top = group.getBoundingClientRect().top - header - 8;
+    let bottom = reading.getBoundingClientRect().bottom - innerHeight + 8;
+    // With text zoom the choices can wrap onto several rows. Prioritize
+    // the focused choice if its group and the explanation cannot both fit.
+    if (bottom > top && (group.matches("[role=radiogroup], .clocks") || target.name === "extra")) {
+      const choice = target.labels[0].getBoundingClientRect();
+      top = choice.top - header - 8;
+      if (bottom > top) bottom = choice.bottom - innerHeight + 8;
+    }
     if (bottom > 0 || top < 0) {
       (dialog ?? window).scrollBy({ top: bottom > 0 ? bottom : top, behavior: "instant" });
     }
@@ -89,12 +141,12 @@ for (const region of [get("data"), get("lab"), method.querySelector(".method-bod
 
 const site = document.querySelector('link[rel="canonical"]').href;
 function shareUrl(section) {
-  const state = (section === "lab" ? lab : data).state();
+  const state = experiments[section].state();
   return site + writeLink({ section, ...state });
 }
 
 function printLinks() {
-  for (const section of ["lab", "data"]) {
+  for (const section of Object.keys(experiments)) {
     const link = get(`print-${section}`);
     link.href = shareUrl(section);
     link.textContent = link.href.slice("https://".length);
@@ -104,7 +156,6 @@ function printLinks() {
 // The print layout is shorter. Browsers can clamp scrollY to the last print
 // page before the media change fires. Remember the last *painted* screen
 // position; Chromium can dispatch that clamp's scroll event upon returning.
-const printMedia = matchMedia("print");
 let readingPosition = scrollY;
 function rememberPosition() {
   if (!printMedia.matches) readingPosition = scrollY;
@@ -116,28 +167,67 @@ window.addEventListener("beforeprint", () => {
 window.addEventListener("scroll", () => {
   requestAnimationFrame(rememberPosition);
 }, { passive: true });
-printMedia.addEventListener("change", () => {
-  if (printMedia.matches) printLinks();
-  else scrollTo({ top: readingPosition, behavior: "instant" });
+// Hidden controls can lose focus either before or after the media change
+// event, depending on the engine. Capture the actual loss in print mode.
+document.addEventListener("focusout", ({ target }) => {
+  if (printMedia.matches) printFocus = target;
+});
+// Keep this listener separate from the synchronous checks above. Reading
+// .matches during a scroll or blur can suppress change on that query in Chromium.
+matchMedia("print").addEventListener("change", ({ matches }) => {
+  if (matches) return printLinks();
+  if (document.activeElement === document.body) printFocus?.focus({ preventScroll: true });
+  printFocus = undefined;
+  scrollTo({ top: readingPosition, behavior: "instant" });
 });
 
-const printButton = get("save-print");
-printButton.addEventListener("click", async () => {
-  if (printButton.hasAttribute("aria-busy")) return;
-  const { a, b } = lab.state();
-  printButton.setAttribute("aria-busy", "true");
-  const label = printButton.querySelector("span");
-  try {
-    save(await comparisonPrint(a, b), `between-${a}-${b}.png`);
-    label.textContent = "Save as PNG";
-  } catch {
-    label.textContent = "Couldn’t save PNG. Try again";
-  } finally {
-    printButton.removeAttribute("aria-busy");
+function bindPrint(button, snapshot) {
+  const label = button.querySelector("span");
+  const initial = label.textContent;
+  button.addEventListener("click", async () => {
+    if (button.hasAttribute("aria-busy")) return;
+    button.setAttribute("aria-busy", "true");
+    try {
+      // Capture the file name and image inputs together, before loading fonts.
+      const { name, image } = snapshot();
+      save(await image, `between-${name}.png`);
+      label.textContent = initial;
+    } catch {
+      label.textContent = "Couldn’t save PNG. Try again";
+    } finally {
+      button.removeAttribute("aria-busy");
+    }
+  });
+}
+if (!document.createElement("canvas").getContext("2d")) {
+  for (const id of ["save-print", "save-day", "save-months", "save-extra"]) get(id).hidden = true;
+}
+bindPrint(get("save-day"), () => {
+  const state = data.state();
+  const date = `${state.month}-${String(state.day).padStart(2, "0")}`;
+  return { name: `${date}-${state.clock}`, image: dayPrint(state) };
+});
+bindPrint(get("save-print"), () => {
+  const { a, b, step } = lab.state();
+  const suffix = step === a.length ? "" : `-step-${step}`;
+  return { name: `${a}-${b}${suffix}`, image: comparisonPrint(a, b, step) };
+});
+bindPrint(get("save-months"), () => {
+  const [a, b] = compare.rows();
+  if (compare.state().view === "departures") {
+    return { name: `${a.month}-${b.month}-departures`, image: departurePrint(a, b) };
   }
+  return { name: `${a.month}-${b.month}`, image: monthPrint(a, b) };
+});
+bindPrint(get("save-extra"), () => {
+  const result = extra.result();
+  const name = writeLink({ section: "extra", ...extra.state() }).slice(1).replaceAll("/", "-");
+  return { name, image: extraPrint(result) };
 });
 
 function follow() {
+  clearTimeout(timer);
+  pending = undefined;
   for (const reset of clearShare.values()) reset();
   const target = readLink(location.hash);
   if (!target) return;
@@ -151,10 +241,26 @@ function follow() {
     rememberPosition();
     return;
   }
-  if (target.section === "lab") lab.set(target.a, target.b);
+  if (target.section === "lab") {
+    lab.set(target.a, target.b, target.step);
+    mapHistory();
+    if (target.step) {
+      const heading = get("saved-heading");
+      heading.focus({ preventScroll: true });
+      const start = get("view-fields").offsetWidth ? heading : document.querySelector(".bench");
+      start.scrollIntoView({ block: "start", behavior: "instant" });
+      rememberPosition();
+      return;
+    }
+  }
   if (target.section === "data") data.set(target.month, target.clock, target.day);
+  if (target.section === "compare") compare.set(target.left, target.right, target.view);
+  if (target.section === "extra") {
+    extra.set(target.field, target.trace);
+    mapHistory();
+  }
   // A shared day or clock should land on that selection, past the month overview.
-  const el = get(target.section === "data" ? "calendar" : target.section);
+  const el = get(target.section === "data" ? "calendar" : target.section === "extra" ? "extra-heading" : target.section);
   el.focus({ preventScroll: true });
   const start = target.section === "lab" ? get("lab-heading") : el;
   start.scrollIntoView({ block: "start", behavior: "instant" });
@@ -166,20 +272,22 @@ document.fonts.ready.then(follow);
 document.addEventListener("click", event => {
   if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const anchor = event.target.closest("a");
-  if (anchor && anchor.hash === location.hash && readLink(anchor.hash)) follow();
+  if (!anchor) return;
+  flushLink(); // Back should restore the last edit, even during a burst.
+  if (anchor.hash === location.hash && readLink(anchor.hash)) follow();
 });
+document.addEventListener("visibilitychange", () => { if (document.hidden) flushLink(); });
 
 for (const button of document.querySelectorAll("[data-share]")) {
   const section = button.dataset.share;
-  const chapter = get(section);
   const name = button.querySelector("span");
   const initial = name.textContent;
-  let timer, version = 0;
+  let timer, fallback, version = 0;
   // A delayed clipboard prompt must not put an old link back after a new edit.
   function reset() {
     version++;
     clearTimeout(timer);
-    chapter.querySelector(".share-fallback")?.remove();
+    fallback?.remove();
     if (name.textContent !== initial) name.textContent = initial;
   }
   clearShare.set(section, reset);
@@ -194,7 +302,7 @@ for (const button of document.querySelectorAll("[data-share]")) {
       timer = setTimeout(() => { name.textContent = initial; }, 2500);
     } catch {
       if (attempt !== version) return;
-      const label = document.createElement("label");
+      const label = fallback = document.createElement("label");
       label.className = "share-fallback";
       label.textContent = "Copy this link:";
       const input = document.createElement("input");

@@ -38,6 +38,7 @@ for (const javaScriptEnabled of [true, false]) {
         const text = await page.locator(".beat:first-child").evaluate(firstScreen);
         expect(text).toContain(laterChange.toLocaleString("en-US"));
         expect(text).toContain(bothHelpful.toLocaleString("en-US"));
+        expect(text).toContain("21.0%");
         expect(text).toMatch(/Helpful/i);
         expect(text).toMatch(/Sep(?:tember)?\.? 2024/i);
         expect(text).toMatch(/published (rules|code|scor|updat)|infer|under X’s|if X’s/i);
@@ -57,6 +58,12 @@ test.describe("static edition", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(url + "#record/2");
     await expect(page.locator("#clock h2")).toBeInViewport();
+    await page.locator(".see-example").press("Enter");
+    await expect(page.locator("#file h2")).toBeInViewport();
+    await expect(page.locator(".clock-example dd:visible")).toHaveText(["09:00", "11:00", "12:00"]);
+    await page.goto(url + "#lab/HHHRH/HRHRH/3");
+    await expect(page.locator("#lab-heading")).toBeInViewport();
+    await expect(page.locator("#lab")).toContainText("Only the last change differs", { useInnerText: true });
     await page.goto(url + "#lab/HHHRH/HRHRH");
     await expect(page.locator("#lab-heading")).toBeInViewport();
     await page.goto(url + "#data/2024-12");
@@ -123,12 +130,17 @@ test.describe("static edition", () => {
     await expect(table).toBeVisible();
     const rows = await table.locator("tbody tr").evaluateAll(rows => rows.map(row => [...row.cells].map(cell => cell.textContent)));
     const format = n => n.toLocaleString("en-US");
-    expect(rows).toEqual(months.map(m => [
-      new Date(`${m.month}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }),
-      `${(100 * m.laterChange / m.bothHelpful).toFixed(1)}%`,
-      ...[m.laterChange, m.bothHelpful, m.firstHelpful, m.total].map(format),
-    ]));
-    await expect(table.locator("tfoot tr > *")).toHaveText(["All", "17.0%", "34,385", "202,709", "250,362", "2,379,074"]);
+    expect(rows).toEqual(months.map(m => {
+      const left = m.firstHelpful - (m.bothHelpful - m.laterChange);
+      return [
+        new Date(`${m.month}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }),
+        `${(100 * m.laterChange / m.bothHelpful).toFixed(1)}%`, `${(100 * left / m.firstHelpful).toFixed(1)}%`,
+        ...[m.laterChange, left, m.bothHelpful, m.firstHelpful, m.total].map(format),
+      ];
+    }));
+    await expect(table.locator("tfoot tr > *")).toHaveText(["All", "17.0%", "32.8%", "34,385", "82,038", "202,709", "250,362", "2,379,074"]);
+    await expect(table.locator("button")).toHaveCount(0);
+    await expect(page.locator("#sort-hint")).toBeHidden();
     await expect(page.locator("#lab")).toContainText("A: HHHRH", { useInnerText: true });
     await expect(page.locator("#lab")).toContainText("B: HRHRH", { useInnerText: true });
     await expect(page.locator(".bench, #skyline, #method-open").filter({ visible: true })).toHaveCount(0);

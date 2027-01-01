@@ -73,6 +73,55 @@ test('keyboard day selection preserves the monthly denominator', async ({ page }
   }
 });
 
+test('the day buttons keep a full-width target and stop at the month boundaries', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const prev = page.getByRole('button', { name: 'Previous day', exact: true });
+  const next = page.getByRole('button', { name: 'Next day', exact: true });
+  const day = page.locator('#day');
+  await expect(prev).toBeDisabled();
+  for (const button of [prev, next]) {
+    const { width, height } = await button.boundingBox();
+    expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+  }
+  await next.press('Enter');
+  await expect(page).toHaveURL(/#data\/2024-09\/change\/2$/);
+  await expect(day).toHaveValue('2');
+  await prev.press('Enter');
+  await expect(prev).toBeDisabled();
+  await expect(day).toBeFocused();
+  await expect(page).toHaveURL(/#data\/2024-09$/);
+  await expect(page.locator('#day-result b')).toHaveText('13.9%');
+  await page.locator('#month').selectOption('2025-02');
+  await day.press('End');
+  await expect(next).toBeDisabled();
+  await prev.click();
+  await expect(next).toBeEnabled();
+  await next.press('Enter');
+  await expect(next).toBeDisabled();
+  await expect(day).toBeFocused();
+  await expect(page).toHaveURL(/#data\/2025-02\/change\/28$/);
+  await expect(page.locator('#day-result')).toContainText('February 28');
+});
+
+test('the daily percentage follows all three clocks and the selected day', async ({ page }) => {
+  await page.locator('#month').selectOption('2024-12');
+  const { days } = months.find(m => m.month === '2024-12');
+  const day = page.locator('#day');
+  const share = page.locator('#day-result b');
+  for (const clock of ['latest', 'score', 'change']) {
+    await page.locator(`label[for="clock-${clock}"]`).click();
+    for (const [key, row] of [['End', days.at(-1)], ['Home', days[0]]]) {
+      await day.press(key);
+      const value = { change: row.laterChange, latest: 0, score: row.bothHelpful }[clock];
+      const percentage = `${(100 * value / row.bothHelpful).toFixed(1)}%`;
+      await expect(share).toHaveText(percentage);
+      await expect(day).toHaveAccessibleDescription(new RegExp(`${value} of ${row.bothHelpful}.*${percentage}`));
+      expect(await day.getAttribute('aria-valuetext')).toContain(`${value} of ${row.bothHelpful}`);
+      expect(await day.getAttribute('aria-valuetext')).toContain(percentage);
+    }
+  }
+});
+
 test('Tab keeps the clock labels and day reading in view on short screens', async ({ page }) => {
   for (const [width, height] of [[320, 480], [667, 375]]) {
     await page.setViewportSize({ width, height });
@@ -124,6 +173,11 @@ test('the chart readings, table and lab still work if the browser refuses canvas
   await page.locator('#try-control').click();
   await expect(page.locator('#match-title')).toHaveText('One field differs.');
   await expect(page.locator('#save-print')).toBeHidden();
+  await expect(page.locator('#save-months')).toBeHidden();
+  await expect(page.locator('#save-day')).toBeHidden();
+  await page.locator('#swap-months').click();
+  await expect(page.locator('#left-month')).toHaveValue('2024-12');
+  await expect(page.locator('.measure-return .pair-value strong')).toHaveText(['44.8%', '21.0%']);
   expect(errors).toEqual([]);
 });
 

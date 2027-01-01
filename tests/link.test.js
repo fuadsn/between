@@ -6,6 +6,12 @@ import { readLink, writeLink } from '../src/link.js'
 const valid = [
   ['#lab/HHHRH/HRHRH', { section: 'lab', a: 'HHHRH', b: 'HRHRH' }],
   ['#lab/H/N', { section: 'lab', a: 'H', b: 'N' }],
+  ['#lab/HHHRH/HRHRH/3', { section: 'lab', a: 'HHHRH', b: 'HRHRH', step: 3 }],
+  ['#lab/HRNHRNHRN/NNNNNNNNN/8', { section: 'lab', a: 'HRNHRNHRN', b: 'NNNNNNNNN', step: 8 }],
+  ['#compare/2024-09/2024-12', { section: 'compare', left: '2024-09', right: '2024-12' }],
+  ['#compare/2024-09/2024-12/departures', { section: 'compare', left: '2024-09', right: '2024-12', view: 'departures' }],
+  ['#extra/none', { section: 'extra', field: 'none' }],
+  ['#extra/three/HRHRHRHNH', { section: 'extra', field: 'three', trace: 'HRHRHRHNH' }],
   ['#lab/HRNHRNHRN/NNNNNNNNN', { section: 'lab', a: 'HRNHRNHRN', b: 'NNNNNNNNN' }],
   ['#data/2024-08', { section: 'data', month: '2024-08' }],
   ['#data/2024-09', { section: 'data', month: '2024-09' }],
@@ -44,12 +50,56 @@ test('links reach exactly the days in the chart', () => {
   }
 })
 
+test('both views of every ordered pair of distinct creation months have unique links', () => {
+  const links = new Set()
+  for (const { month: left } of cohort.months) for (const { month: right } of cohort.months) {
+    const state = { section: 'compare', left, right }
+    const hash = `#compare/${left}/${right}`
+    for (const [url, selection] of [[hash, state], [hash + '/departures', { ...state, view: 'departures' }]]) {
+      if (left === right) {
+        assert.equal(readLink(url), null)
+        assert.throws(() => writeLink(selection), RangeError)
+      } else {
+        assert.equal(writeLink(selection), url)
+        assert.deepEqual(readLink(url), selection)
+        links.add(url)
+      }
+    }
+    if (left !== right) assert.equal(writeLink({ ...state, view: 'returns' }), hash)
+  }
+  assert.equal(links.size, 1512)
+})
+
+test('only earlier scoring steps carry a suffix; the final record keeps its original URL', () => {
+  for (let n = 1; n <= 9; n++) {
+    const pair = { section: 'lab', a: 'H'.repeat(n), b: 'N'.repeat(n) }
+    const final = writeLink(pair)
+    assert.equal(writeLink({ ...pair, step: n }), final)
+    assert.deepEqual(readLink(final), pair)
+    for (let step = 0; step <= 10; step++) {
+      const hash = `${final}/${step}`
+      if (step > 0 && step < n) {
+        assert.deepEqual(readLink(hash), { ...pair, step })
+        assert.equal(writeLink({ ...pair, step }), hash)
+      } else assert.equal(readLink(hash), null)
+    }
+  }
+})
+
 test('readLink ignores everything else', () => {
   const invalid = [
     '', '#', '#lab', '#data', '#record', '#lab/', '#lab/HHH', '#lab/HHH/', '#lab//',
     'lab/HHH/HRH', '##lab/HHH/HRH', '#Lab/HHH/HRH', '#lab/hhh/hrh', '#lab/HHX/HRH',
     '#lab/HHH/HR', '#lab/HHHHHHHHHH/HHHHHHHHHH', '#lab/HHH/HRH/', '#lab/HHH/HRH/N',
     '#lab/HHH/HRH?x=1', '#lab/HHH/HRH\n', '\n#lab/HHH/HRH', '#lab/HHH/HRH ', '#lab/HHH%2FHRH',
+    '#lab/HHH/HRH/01', '#lab/HHH/HRH/1/', '#lab/HHH/HRH/1.0', '#lab/HHH/HRH/-1',
+    '#compare', '#compare/2024-09', '#compare/2024-09/2024-12/', '#compare/2024-07/2024-08',
+    '#compare/2024-09/2026-12', '#compare/2025-00/2025-13', '#compare/2024-9/2024-12',
+    '#compare/2024-09/2024-12/returns', '#compare/2024-09/2024-12/Departures',
+    '#compare/2024-09/2024-12/departures/', '#compare/2024-09/2024-12/departures/1',
+    '#extra', '#extra/', '#extra/two', '#extra/constructor', '#extra/entries/', '#extra/Time',
+    '#extra/three/HNRNHHHHH', '#extra/three/hhhhhhhhh', '#extra/time/R', '#extra/time/RRRRRRRRRR',
+    '#extra/label/HNRNNHHHN/1', '#extra/none/HHHHXHHHH', '#extra/entries/HRHRHRHRH\n',
     '#lab/%48HH/HRH', '#data/2024-07', '#data/2026-12', '#data/2025-00', '#data/2025-13',
     '#data/2025-1', '#data/2025-01-01', '#data/2025-01\n', '#data/2025%2D01', '#data/٢٠٢٥-01',
     '#data/2024-09/change/1', '#data/2024-09/score/0', '#data/2024-09/score/01', '#data/2024-09/score/31',
@@ -71,6 +121,10 @@ test('writeLink throws TypeError for mistyped input', () => {
     { section: 'data', month: '2024-09', clock: 1 }, { section: 'data', month: '2024-09', clock: null },
     { section: 'data', month: '2024-09', day: '2' },
     { section: 'record' }, { section: 'record', step: '1' },
+    { section: 'lab', a: 'HHH', b: 'HRH', step: '1' }, { section: 'lab', a: 'H', b: 'H', step: null },
+    { section: 'compare', left: '2024-08' }, { section: 'compare', left: 202409, right: '2024-12' },
+    { section: 'compare', left: '2024-09', right: '2024-12', view: ['departures'] },
+    { section: 'extra' }, { section: 'extra', field: ['none'] }, { section: 'extra', field: 'three', trace: null },
   ]
   for (const state of mistyped) assert.throws(() => writeLink(state), TypeError, JSON.stringify(state))
 })
@@ -87,6 +141,13 @@ test('writeLink throws RangeError for out-of-range input', () => {
     { section: 'data', month: '2024-09', day: 1.5 }, { section: 'data', month: '2024-09', day: NaN },
     { section: 'record', step: 3 }, { section: 'record', step: -1 }, { section: 'record', step: 1.5 },
     { section: 'record', step: NaN },
+    { section: 'lab', a: 'HHH', b: 'HRH/1' }, { section: 'lab', a: 'HHH', b: 'HRH', step: 1.5 },
+    { section: 'lab', a: 'HHH', b: 'HRH', step: 0 }, { section: 'lab', a: 'HHH', b: 'HRH', step: 4 },
+    { section: 'compare', left: '2024-07', right: '2024-09' }, { section: 'compare', left: '2025-10', right: '2025-13' },
+    { section: 'compare', left: '2024-09', right: '2024-12/departures' },
+    { section: 'compare', left: '2024-09', right: '2024-12', view: 'other' },
+    { section: 'extra', field: 'constructor' }, { section: 'extra', field: 'time/RRRRRRRRR' },
+    { section: 'extra', field: 'entries', trace: '' }, { section: 'extra', field: 'label', trace: 'HHHHH' },
   ]
   for (const state of out) assert.throws(() => writeLink(state), RangeError, JSON.stringify(state))
 })

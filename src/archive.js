@@ -19,32 +19,71 @@ const HEADER = [
   "timestampMillisOfFirstNmrDueToMinStableCrhTime", "timestampMillisAbovePcrhThreshold",
 ].join("\t");
 
-const START = Date.UTC(2024, 8, 1);
-const END = Date.UTC(2024, 9, 1);
+const START = Date.UTC(2024, 7, 1);
+const END = Date.UTC(2026, 11, 1);
+const DAY = 86_400_000;
 const HELPFUL = "CURRENTLY_RATED_HELPFUL";
+const timestamp = text => /^[1-9]\d{12}$/.test(text) ? Number(text) : 0;
 
 export class ChecksumError extends Error {}
 
-/** Accumulate one data line in the pinned column order, counting all rows. */
-export function tallySeptember(counts, line) {
-  counts.rows++;
-  // Skip allocating the other columns for rows outside the creation month.
-  const start = line.indexOf("\t", line.indexOf("\t") + 1) + 1;
-  const created = Number(line.slice(start, line.indexOf("\t", start)));
-  if (!(created >= START && created < END)) return;
-  counts.total++;
-  const fields = line.split("\t", 18);
-  if (fields[4] !== HELPFUL) return;
-  counts.firstHelpful++;
-  if (fields[6] !== HELPFUL) return;
-  counts.bothHelpful++;
-  const first = Number(fields[3]);
-  const changed = Number(fields[17]);
-  if (!(first > 0 && changed > first)) return;
-  counts.laterChange++;
-  if (fields[8] === HELPFUL && Number(fields[7]) === first) counts.samePair++;
-  if (changed - first <= 3_600_000) counts.withinHour++;
-  if (changed - first >= 86_400_000) counts.atLeastDay++;
+/** Independent UTC calendar. The worker never receives the published counts. */
+export function createTally() {
+  const months = [], departures = [], calendar = [];
+  const counts = { rows: 0, months, departures, clockExceptions: 0 };
+  for (let time = START; time < END; time += DAY) {
+    const date = new Date(time);
+    if (date.getUTCDate() === 1) {
+      months.push({
+        month: date.toISOString().slice(0, 7), total: 0, firstHelpful: 0, bothHelpful: 0,
+        laterChange: 0, samePair: 0, withinHour: 0, atLeastDay: 0, missingChange: 0, days: [],
+      });
+      departures.push({ nmr: 0, notHelpful: 0, laterChange: 0 });
+    }
+    const month = months.at(-1);
+    const day = { day: date.getUTCDate(), bothHelpful: 0, laterChange: 0 };
+    month.days.push(day);
+    calendar.push({ month, day, exits: departures.at(-1) });
+  }
+
+  function add(line) {
+    counts.rows++;
+    // Read the creation time first. No per-note dates, IDs or rows are kept.
+    const start = line.indexOf("\t", line.indexOf("\t") + 1) + 1;
+    const created = timestamp(line.slice(start, line.indexOf("\t", start)));
+    if (!created) throw new Error("Invalid creation time");
+    const bucket = calendar[Math.floor((created - START) / DAY)];
+    if (!bucket) return;
+    const { month, day, exits } = bucket;
+    month.total++;
+    const fields = line.split("\t", 18);
+    if (fields[4] !== HELPFUL) return;
+    month.firstHelpful++;
+    // Count changes before filtering on the final label. This checks the
+    // departure view independently of the arithmetic used to draw it.
+    const first = timestamp(fields[3]), score = timestamp(fields[5]), changed = timestamp(fields[17]);
+    if (first && changed > first) exits.laterChange++;
+    if (fields[6] !== HELPFUL) {
+      if (fields[6] === "NEEDS_MORE_RATINGS") exits.nmr++;
+      if (fields[6] === "CURRENTLY_RATED_NOT_HELPFUL") exits.notHelpful++;
+      if (!first || changed <= first || score < changed) counts.clockExceptions++;
+      return;
+    }
+    month.bothHelpful++;
+    day.bothHelpful++;
+    const same = fields[8] === HELPFUL && timestamp(fields[7]) === first;
+    // The two constant clocks in the daily chart depend on these identities
+    // holding for *every* matching endpoint, including those with no return.
+    if (!(same && created < first && first <= changed && changed < score)) counts.clockExceptions++;
+    if (!first || !changed) month.missingChange++;
+    if (!first || changed <= first) return;
+    month.laterChange++;
+    day.laterChange++;
+    if (same) month.samePair++;
+    if (changed - first <= 3_600_000) month.withinHour++;
+    if (changed - first >= DAY) month.atLeastDay++;
+  }
+  return { counts, add };
 }
 
 async function digest(buffer) {
@@ -67,10 +106,7 @@ function compressedStream(source) {
 }
 
 async function scan(source, sha256, onProgress) {
-  const counts = {
-    rows: 0, total: 0, firstHelpful: 0, bothHelpful: 0, laterChange: 0,
-    samePair: 0, withinHour: 0, atLeastDay: 0, sha256,
-  };
+  const { counts, add } = createTally();
   const reader = compressedStream(source)
     .pipeThrough(new DecompressionStream("deflate-raw")).getReader();
   const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
@@ -91,7 +127,7 @@ async function scan(source, sha256, onProgress) {
           if (line !== HEADER) throw new Error();
           header = false;
         } else {
-          tallySeptember(counts, line);
+          add(line);
         }
       }
       const next = Math.floor((bytes / EXPANDED) * 48);
@@ -104,14 +140,14 @@ async function scan(source, sha256, onProgress) {
     if (bytes !== EXPANDED || tail || decoder.decode() || counts.rows !== ROWS) {
       throw new Error();
     }
-    return counts;
+    return { ...counts, sha256 };
   } finally {
     await reader.cancel();
   }
 }
 
 /**
- * Verify the complete 2026-12-30 export before streaming its September recount.
+ * Verify the complete 2026-12-30 export before streaming the 28-month recount.
  * @param {Blob|ArrayBuffer} file Original ZIP. Passing a buffer transfers ownership.
  * @param {(fraction: number) => void} onProgress Synchronous progress callback.
  */

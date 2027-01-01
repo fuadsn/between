@@ -1,5 +1,5 @@
 import { analyse, returns } from "./history.js";
-import { compareHistories, fieldValue, labels, status, traceSegments, trips } from "./comparison.js";
+import { compareAt, fieldValue, labels, status, traceSegments, trips } from "./comparison.js";
 import { family } from "./count.js";
 import { compatible } from "./compatible.js";
 
@@ -34,6 +34,39 @@ function renderFields({ first, second, changed, verdict, detail }) {
   shortcut.toggleAttribute("data-different", changed.length > 0);
 }
 
+// Keep the radios in place while moving through a history, including when
+// an arrow key changes which one has focus. The letters also give readers
+// on a small screen a view of both histories alongside the saved fields.
+function showReplay(a, b, step, returnsAt) {
+  const rail = get("replay-steps");
+  get("replay").hidden = a.length === 1;
+  get("after-step").textContent = `After step ${step} of ${a.length}`;
+  while (rail.childElementCount > a.length) rail.lastChild.remove();
+  for (let i = 0; i < a.length; i++) {
+    const n = i + 1;
+    if (!rail.children[i]) {
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      input.name = "replay";
+      input.type = "radio";
+      input.value = n;
+      label.append(input, element("b", n), element("i", ""), element("i", ""));
+      rail.append(label);
+    }
+    const label = rail.children[i];
+    const input = label.firstChild;
+    input.checked = n === step;
+    input.setAttribute("aria-label", `Step ${n} of ${a.length}. A: ${status[a[i]]}. B: ${status[b[i]]}.`);
+    label.toggleAttribute("data-future", n > step);
+    for (const [row, letter] of [a[i], b[i]].entries()) {
+      const node = label.children[row + 2];
+      node.textContent = letter;
+      node.dataset.status = letter;
+      node.toggleAttribute("data-return", returnsAt[row].includes(n));
+    }
+  }
+}
+
 /** One radio per level, so a step moves by tapping where it should go. */
 function stepControl(row, i, edit) {
   const step = document.createElement("div");
@@ -61,22 +94,22 @@ const svg = (tag, attributes) => {
 };
 
 /** The note's thread, drawn behind its steps. One unit is one step, or one level. */
-function thread(trace, returnsAt) {
+function thread(trace, returnsAt, shown) {
   const drawing = svg("svg", { viewBox: `0 0 ${trace.length} 3`, preserveAspectRatio: "none", "aria-hidden": "true" });
   for (const y of [.5, 1.5, 2.5]) drawing.append(svg("path", { class: "level", d: `M0 ${y}H${trace.length}` }));
   for (const { kind, x0, y0, midpoint, x1, y1 } of traceSegments(trace, returnsAt)) {
     drawing.append(svg("path", {
-      class: kind,
+      class: x1 > shown ? "future" : kind,
       d: `M${x0} ${y0}C${midpoint} ${y0} ${midpoint} ${y1} ${x1} ${y1}`,
     }));
   }
   return drawing;
 }
 
-function showTrace(row, trace, returnsAt, edit) {
+function showTrace(row, trace, returnsAt, shown, edit) {
   const group = get(`trace-${row.toLowerCase()}`);
   const steps = group.querySelector(".steps");
-  group.querySelector("p span").textContent = trips(returnsAt.length);
+  group.querySelector("p span").textContent = trips(returnsAt.length) + (shown < trace.length ? " so far" : "");
   const n = trace.length;
   steps.style.setProperty("--n", n);
   steps.querySelector("svg")?.remove();
@@ -85,6 +118,8 @@ function showTrace(row, trace, returnsAt, edit) {
     if (!steps.children[i]) steps.append(stepControl(row, i, edit));
     const step = steps.children[i];
     step.dataset.status = trace[i];
+    step.toggleAttribute("data-future", i >= shown);
+    step.toggleAttribute("data-now", shown < n && i + 1 === shown);
     const back = returnsAt.includes(i + 1);
     step.toggleAttribute("data-return", back);
     for (const input of step.querySelectorAll("input")) {
@@ -93,7 +128,7 @@ function showTrace(row, trace, returnsAt, edit) {
       else input.removeAttribute("aria-description");
     }
   }
-  steps.append(thread(trace, returnsAt));
+  steps.append(thread(trace, returnsAt, shown));
 }
 
 function returnLocations(record) {
@@ -244,20 +279,39 @@ export function bindLab(edited) {
   const hint = get("lab-hint");
   const fewer = get("shorten");
   const more = get("lengthen");
-  const state = () => ({ a: lab.dataset.a, b: lab.dataset.b });
-  const compare = matches(trace => set(lab.dataset.a, trace));
+  const state = () => ({ a: lab.dataset.a, b: lab.dataset.b, step: Number(lab.dataset.step) });
+  const compare = matches(trace => {
+    const { a, b, step } = state();
+    edit(a, trace + b.slice(step), step);
+  });
   const replace = (s, i, c) => s.slice(0, i) + c + s.slice(i + 1);
-  function set(a, b) {
+  function changeScore(row) {
+    return (i, key) => {
+      const pair = state();
+      pair[row] = replace(pair[row], i, key);
+      // Editing a future score advances just far enough to see its effect.
+      edit(pair.a, pair.b, Math.max(pair.step, i + 1));
+    };
+  }
+  function edit(a, b, step = a.length) {
+    set(a, b, step);
+    edited({ section: "lab", a, b, step });
+  }
+  function set(a, b, step = a.length) {
     const active = document.activeElement;
-    const initial = !lab.dataset.a;
-    const changed = lab.dataset.a !== a;
+    const previous = state();
+    const changed = previous.a?.slice(0, previous.step) !== a.slice(0, step);
     lab.dataset.a = a;
     lab.dataset.b = b;
+    lab.dataset.step = step;
+    const rewound = step < a.length;
+    lab.toggleAttribute("data-rewound", rewound);
     // The opening question describes just the starting pair. Keep it accurate
     // when someone shares or prints a different experiment.
     const example = a === original[0] && b === original[1];
     get("example-title").hidden = !example;
     get("custom-title").hidden = example;
+    get("replay-example").hidden = get("replay-why").hidden = !example;
     const n = a.length;
     fewer.disabled = n === 1;
     more.disabled = n === 9;
@@ -265,26 +319,40 @@ export function bindLab(edited) {
       (active === fewer ? more : fewer).focus({ preventScroll: true });
     }
     get("step-count").textContent = plural(n, "step");
-    const comparison = compareHistories(a, b);
-    showTrace("A", a, comparison.steps[0], (i, key) => set(replace(lab.dataset.a, i, key), lab.dataset.b));
-    showTrace("B", b, comparison.steps[1], (i, key) => set(lab.dataset.a, replace(lab.dataset.b, i, key)));
+    const comparison = compareAt(a, b, step);
+    showTrace("A", a, comparison.steps[0], step, changeScore("a"));
+    showTrace("B", b, comparison.steps[1], step, changeScore("b"));
+    showReplay(a, b, step, comparison.steps);
     renderFields(comparison);
-    const { paths } = compare(a, b, changed);
-    const action = suggest(a, b, paths, comparison.steps[0].length);
+    if (rewound) get("view-fields").querySelector("strong").textContent = `Step ${step} · ${comparison.verdict}`;
+    get("keep-later").hidden = !rewound;
+    const { paths } = compare(a.slice(0, step), b.slice(0, step), changed);
+    const action = rewound ? {
+      label: "Show final record", trace: b,
+      hint: `Showing step ${step} of ${n}. The dashed steps haven’t happened yet.`,
+    } : suggest(a, b, paths, comparison.steps[0].length);
     control.querySelector("span").textContent = action.label;
     hint.textContent = action.hint;
-    control.onclick = () => set(a, action.trace);
+    control.onclick = () => edit(a, action.trace);
     document.querySelector("#trace-b .steps").children[1]?.toggleAttribute("data-try", !!action.mark);
-    if (!initial) edited({ section: "lab", a, b });
   }
+  get("replay-steps").onchange = event => {
+    const { a, b } = state();
+    edit(a, b, Number(event.target.value));
+  };
+  get("edit-histories").onclick = () => {
+    const current = get("trace-a").querySelectorAll("input:checked")[state().step - 1];
+    current.focus({ preventScroll: true });
+    current.closest("[role=radiogroup]").scrollIntoView({ block: "center", behavior: "instant" });
+  };
   get("view-fields").onclick = () => {
     const heading = get("saved-heading");
     heading.focus({ preventScroll: true });
     heading.scrollIntoView({ block: "start" });
   };
-  get("reset").onclick = () => set(...original);
-  fewer.onclick = () => set(state().a.slice(0, -1), state().b.slice(0, -1));
-  more.onclick = () => set(state().a + state().a.at(-1), state().b + state().b.at(-1));
+  get("reset").onclick = () => edit(...original);
+  fewer.onclick = () => edit(state().a.slice(0, -1), state().b.slice(0, -1));
+  more.onclick = () => edit(state().a + state().a.at(-1), state().b + state().b.at(-1));
   set(...original);
   bindGrowth();
   return { set, state };

@@ -1,8 +1,9 @@
 import cohort from "../data/cohort.json" with { type: "json" };
+import { writeLink } from "./link.js";
 import { angle, bandAt, BANDS, edgeAt, ROWS } from "./threads.js";
 import { createThreads } from "./raster.js";
 
-const { days, firstHelpful, bothHelpful, laterChange } = cohort.months.find(m => m.month === "2024-09");
+const { month, days, firstHelpful, bothHelpful, laterChange } = cohort.months.find(m => m.month === "2024-09");
 const number = n => n.toLocaleString("en-US");
 const clamp = (x, low, high) => Math.min(high, Math.max(low, x));
 const ease = (from, to, x) => {
@@ -12,7 +13,7 @@ const ease = (from, to, x) => {
 
 const clocks = {
   latest: "It skips trips through Needs More Ratings.",
-  change: "Only this clock tracks every change of status.",
+  change: "Only this clock tracks every status change.",
   score: "A new score can leave the status unchanged.",
 };
 
@@ -28,11 +29,14 @@ export function bindStory() {
   const label = stage.querySelector(".pole");
   const captionBox = stage.querySelector(".caption");
   const preview = story.querySelector("#thread-day");
+  const dayLink = document.createElement("a");
+  dayLink.id = "thread-link";
   const [tally, meaning] = stage.querySelector(".tally").children;
   const beats = [...story.querySelectorAll(".beat")];
   const clock = story.querySelector(".tell");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const small = matchMedia("(max-width: 700px), (max-height: 500px)");
+  const paper = matchMedia("print");
   const captions = {
     fan: captionBox.textContent,
     line: "All 6,345 on the line.",
@@ -62,7 +66,7 @@ export function bindStory() {
       range.selectNodeContents(walker.currentNode);
       boxes.push(...range.getClientRects());
     }
-    for (const control of element.querySelectorAll("fieldset, a")) boxes.push(control.getBoundingClientRect());
+    for (const control of element.querySelectorAll("fieldset, a, figure")) boxes.push(control.getBoundingClientRect());
     return boxes.filter(box => box.width > 1);
   }
 
@@ -129,7 +133,8 @@ export function bindStory() {
 
   function describe() {
     if (pointed >= 0) return;
-    captionBox.textContent = small.matches && caption === "fan" ? "One note per thread. Pick one to see its day." : captions[caption];
+    captionBox.setAttribute("aria-hidden", "true");
+    captionBox.textContent = small.matches && caption === "fan" ? "One note per thread. Tap to pin its day." : captions[caption];
   }
 
   /** What the threads should be doing here. */
@@ -238,6 +243,7 @@ export function bindStory() {
     if (!still()) ringingSpeed[day] += clamp(movement * 26, -260, 260);
     pointed = state.day = day;
     const { bothHelpful, laterChange } = days[day];
+    captionBox.setAttribute("aria-hidden", "true");
     captionBox.replaceChildren(
       Object.assign(document.createElement("b"), { textContent: `${day + 1} September` }),
       `${laterChange} of ${bothHelpful} returned`,
@@ -245,9 +251,23 @@ export function bindStory() {
     wake();
   }
 
+  // A click holds the reading in place so the pointer can travel to it.
+  // Keep the slider as the one keyboard stop; Enter follows the same link.
+  function pin() {
+    if (pointed < 0 || dayLink.isConnected) return;
+    const day = pointed + 1;
+    dayLink.href = writeLink({ section: "data", month, day });
+    dayLink.setAttribute("aria-label", `Open ${day} September in the chart. ${captionBox.lastChild.textContent}.`);
+    dayLink.tabIndex = document.activeElement === preview ? -1 : 0;
+    dayLink.replaceChildren(...captionBox.childNodes);
+    captionBox.removeAttribute("aria-hidden");
+    captionBox.append(dayLink);
+  }
+
   /** Find the day whose threads pass under the pointer, and pluck them. */
   function touch(event) {
     if (!event.isPrimary || document.activeElement === preview) return;
+    if (dayLink.contains(event.target) || (dayLink.isConnected && event.type === "pointermove")) return;
     if (!poles || canvas.hidden || caption !== "fan" || event.target.closest("a, button, input, label")) return release();
     const { left, top } = stage.getBoundingClientRect();
     const x = event.clientX - left, y = event.clientY - top;
@@ -255,18 +275,23 @@ export function bindStory() {
     const day = bandAt(phi, state.fan, days.length);
     if (opening[0] < .6 || day < 0) return release();
     inspect(day, event.movementX || 4);
+    if (event.type === "pointerdown" && !event.button) pin();
   }
 
   function readDay() {
     const { day, laterChange, bothHelpful } = days[preview.valueAsNumber - 1];
     preview.setAttribute("aria-valuetext", `${day} September, ${laterChange} of ${bothHelpful} had a later status change`);
-    if (document.activeElement === preview) inspect(day - 1);
+    if (document.activeElement === preview) {
+      inspect(day - 1);
+      pin();
+    }
   }
 
   /** Keep keyboard focus inside the readable part of the pinned drawing. */
   function reveal({ target }) {
     if (!target.matches("a:focus-visible, input:focus-visible")) return;
     const beat = target.closest(".beat");
+    if (!beat) return; // The pinned link already sits at the bottom pole.
     requestAnimationFrame(() => {
       if (!poles || document.activeElement !== target || getComputedStyle(stage).visibility === "hidden") return;
       const rect = (target === preview ? beat : target).getBoundingClientRect();
@@ -284,7 +309,10 @@ export function bindStory() {
       return words.scrollIntoView({ block: "start", behavior: "instant" });
     }
     const middle = (poles.first + poles.last) / 2;
-    scrollTo({ top: centers[target] - middle, behavior: "instant" });
+    // On very short screens the whole example may need a scroll. Keep
+    // the heading below the top fade even if the last score is farther down.
+    const start = words.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(beats[target]).paddingTop);
+    scrollTo({ top: Math.min(start, centers[target] - middle), behavior: "instant" });
   }
 
   story.dataset.step = 0;
@@ -292,7 +320,19 @@ export function bindStory() {
   readDay();
   small.addEventListener("change", describe);
   preview.addEventListener("input", readDay);
-  preview.addEventListener("blur", release);
+  preview.addEventListener("keydown", event => {
+    if (event.key === "Enter" && dayLink.isConnected) dayLink.click();
+  });
+  // Hiding the drawing for print also blurs the link. Keep it in the
+  // document so the reader can return to the same pin and follow it.
+  function unpin(event) {
+    if (!paper.matches && event.relatedTarget !== dayLink) release();
+  }
+  preview.addEventListener("blur", unpin);
+  dayLink.addEventListener("blur", unpin);
+  story.addEventListener("keydown", event => {
+    if (event.key === "Escape") release();
+  });
   story.addEventListener("focusin", reveal);
   clock.addEventListener("change", () => {
     story.querySelector("#tell-note").textContent = clocks[clock.querySelector(":checked").value];
@@ -303,7 +343,7 @@ export function bindStory() {
   // A touchscreen sends pointerleave immediately after a tap. Keep that
   // reading until the next tap or scroll; a cancelled gesture never sticks.
   story.addEventListener("pointerleave", event => {
-    if (event.pointerType === "mouse" && document.activeElement !== preview) release();
+    if (event.pointerType === "mouse" && !dayLink.isConnected && document.activeElement !== preview) release();
   });
   story.addEventListener("pointercancel", release);
   canvas.addEventListener("contextlost", () => {
@@ -316,7 +356,7 @@ export function bindStory() {
     wake();
   });
   addEventListener("scroll", () => {
-    if (document.activeElement !== preview) release();
+    if (document.activeElement !== preview && document.activeElement !== dayLink) release();
     wake();
   }, { passive: true });
   reduced.addEventListener("change", wake);

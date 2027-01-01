@@ -57,11 +57,17 @@ for (const width of [320, 390, 768, 1440]) {
     // Evaluate the local bundle directly, without injecting a script tag or relaxing CSP.
     await page.evaluate(axe.source);
     await audit(page, "initial record");
-    for (const hash of ["#record/2", "#data/2024-12/score/23", "#lab/HHHRH/HNHRH"]) {
+    for (const hash of ["#record/2", "#data/2024-12/score/23", "#compare/2026-11/2024-12",
+      "#compare/2024-09/2024-12/departures", "#lab/HHHRH/HRHRH/3", "#lab/HHHRH/HNHRH",
+      "#extra/three", "#extra/three/HNRNRNRNH", "#extra/entries/HHHHHHHRH", "#extra/none/RRRRRRRRR"]) {
       await page.goto(app + hash);
       await audit(page, hash);
     }
 
+    await page.locator("#all-months summary").click();
+    await page.locator("#month-table button").nth(2).click();
+    await audit(page, "sorted monthly table");
+    await page.locator("#all-months summary").click();
     await opener.focus();
     await opener.press("Enter");
     await expect(page.locator("dialog#method:modal:focus-within")).toBeVisible();
@@ -81,6 +87,28 @@ test("forced colors leave a readable month picker and visible, editable status c
   await expect(page.locator("#month")).toBeInViewport();
   await page.locator("#month").selectOption("2024-12");
   await expect(page.locator("#chart-rate")).toHaveText("44.8%");
+  await page.goto(app + "#compare/2024-12/2025-12");
+  await page.locator("#swap-months").click();
+  await expect(page.locator(".measure-return .pair-value strong")).toHaveText(["8.1%", "44.8%"]);
+  await expect(page.locator(".measure-return line")).toHaveCSS("stroke-dasharray", /6/);
+  await page.locator("#view-returns").press("ArrowRight");
+  await expect(page.locator("#view-departures")).toBeFocused();
+  await expect(page.locator("#view-departures + span")).toHaveCSS("text-decoration-line", "underline");
+  await expect(page.locator(".outcomes tr.n td:visible")).toHaveText(["1,664", "7,138"]);
+  await expect(page.locator(".departure-value svg:visible")).toHaveCount(0);
+  await page.locator("#all-months summary").press("Enter");
+  await page.locator("#month-table thead button").nth(2).press("Space");
+  const sorted = page.locator("#month-table [aria-sort=descending] button");
+  await expect(sorted).toBeFocused();
+  await expect(sorted).toHaveCSS("text-decoration-line", "underline");
+  await expect(page.locator("#month-table tbody tr:first-child td").nth(1)).toHaveText("58.4%");
+  await expect(page.locator("#table-order")).toHaveText("Min. left %, descending. First: Dec 2024, 58.4%.");
+  await page.goto(app + "#lab/HHHRH/HRHRH/3");
+  await expect(page.locator("#saved-heading")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("#replay-steps :checked")).toHaveValue("4");
+  await expect(page.locator("#replay-steps :checked")).toBeFocused();
   await page.goto(app + "#lab/HHHRH/HRHRH");
   const step = page.getByRole("radiogroup", { name: "History B, step 2" });
   const colors = await step.evaluate(group => {
@@ -97,4 +125,11 @@ test("forced colors leave a readable month picker and visible, editable status c
   await expect(step.locator('input[value="N"]')).toBeFocused();
   await page.evaluate(axe.source);
   await audit(page, "forced colors after an edit");
+  await page.goto(app + "#extra/three");
+  await expect(page.locator(".dot-map:visible, .dot-key:visible")).toHaveCount(0);
+  await expect(page.locator("#dot-index")).toHaveCSS("opacity", "1");
+  await expect(page.locator("#extra-options :checked + span")).toHaveCSS("text-decoration-line", "underline");
+  await page.locator("#dot-index").press("End");
+  await expect(page.locator(".sample code")).toHaveText("NNNNNNNNN");
+  await audit(page, "forced colors with an invented history selected");
 });
