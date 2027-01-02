@@ -56,15 +56,15 @@
         <i class="knot"></i><i class="knot"></i>
         <p class="pole" aria-hidden="true"><span>First decision</span> <b>Helpful</b></p>
         <p class="pole" aria-hidden="true"><span>Last status</span> <b>Helpful</b></p>
-        <p class="tally" aria-hidden="true"><b>5,013</b> <span>show no later change</span></p>
-        <p class="caption" aria-hidden="true">One note per thread. Pick a thread to pin its day.</p>
+        <p class="tally" aria-hidden="true"><b>5,013</b> <span>no later change</span></p>
+        <p class="caption" aria-hidden="true">One thread per note. Pick a thread to pin the day it was written.</p>
       </div>
       <div class="beats">
         <div class="beat">
           <div class="words">
             <p class="setup">6,345 Community Notes written in September 2024: Helpful&nbsp;first, Helpful&nbsp;last.</p>
             <h1 id="finding"><span class="count">1,332</span> <span class="out">left Helpful</span> <span class="back">and came back.</span></h1>
-            <p>That’s <strong>21.0%</strong>, inferred from one timestamp and X’s published rules.</p>
+            <p>That’s <strong>21.0%</strong>, inferred from the last change time and X’s published rules.</p>
             <a class="onward" href="#record/2">How we know <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
             <input id="thread-day" type="range" class="visually-hidden" min="1" max="30" value="1" aria-label="Day written in September 2024, UTC" aria-description="Use the arrow keys to choose a day. Press Enter to open it in the chart." hidden>
           </div>
@@ -75,10 +75,10 @@
               <noscript><span id="record/1"></span></noscript>
               <h2>One clock skips the return.</h2>
               <p>All 6,345 notes have matching first and latest decision times.</p>
-              <p>The latest decision misses a trip to Needs More Ratings and back.</p>
+              <p>The decision clock ignores Needs More Ratings.</p>
             </div>
             <figure class="clock-example">
-              <figcaption>One invented history <span>4 scores</span></figcaption>
+              <figcaption><span id="example-name">One invented history</span> <span class="time-hint">4 scores</span></figcaption>
               <div class="timeline">
                 <svg aria-hidden="true" viewBox="0 0 400 100" preserveAspectRatio="none">
                   <path class="out" d="M50 0C100 0 100 100 150 100"/>
@@ -92,19 +92,23 @@
                   <li><time>12:00</time> Helpful</li>
                 </ol>
               </div>
-              <dl>
-                <div><dt>Latest decision</dt><dd>09:00</dd></div>
-                <div><dt>Last change</dt><dd>11:00</dd></div>
-                <div><dt>Last score</dt><dd>12:00</dd></div>
-              </dl>
+              <div class="clock-times">
+                <dl>
+                  <div><dt>Latest decision</dt><dd>09:00</dd></div>
+                  <div><dt>Last change</dt><dd>11:00</dd></div>
+                  <div><dt>Last score</dt><dd>12:00</dd></div>
+                </dl>
+                <p id="score-event"></p>
+              </div>
             </figure>
+            <a class="onward" href="#record/2">Compare all 6,345 <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
           </div>
         </div>
         <div class="beat" id="clock">
           <div class="words">
             <noscript><span id="record/2"></span></noscript>
             <h2>Which clock moved?</h2>
-            <p>All 6,345 end on Helpful. A later change means a return.</p>
+            <p>All 6,345 end on Helpful. Under X’s rules, a later switch implies a return.</p>
             <fieldset class="tell">
               <legend>Notes with a time after first Helpful</legend>
               <div class="readings">
@@ -115,16 +119,24 @@
             </fieldset>
             <div class="clock-reading">
               <p id="tell-note" role="status">Only this clock tracks every status change.</p>
-              <a class="see-example" href="#record/1"><span>See <span>a four-score </span>example</span> <svg class="up" aria-hidden="true"><use href="#arrow"/></svg></a>
+              <div class="clock-links">
+                <a class="see-example" href="#record/1">Four scores <svg class="up" aria-hidden="true"><use href="#arrow"/></svg></a>
+                <a class="see-out" href="#out">How many left? <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
+              </div>
             </div>
             <noscript><p>The latest decision skips Needs More Ratings. The last score advances even if the status stays the same. Only the last change tracks a switch.</p></noscript>
           </div>
         </div>
-        <div class="beat" id="out">
+        <div class="beat" id="out" tabindex="-1">
           <div class="words">
             <h2>How many ever left?</h2>
-            <p>Of 8,367 September notes first rated Helpful, 2,022 ended on Needs More Ratings. Add the 1,332 inferred returns: at least 3,354 left.</p>
-            <p class="sum"><b>40.1%</b> <a href="#compare/2024-09/2024-12/departures" aria-label="Compare months by departures">Compare months <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a></p>
+            <p><span class="start-with">Start with </span><strong>8,367</strong> September notes first rated Helpful.</p>
+            <dl class="addition">
+              <div><dt>Ended on Needs More Ratings</dt><dd class="out">2,022</dd></div>
+              <div><dt>Inferred return to Helpful</dt><dd class="back">+ 1,332</dd></div>
+              <div><dt>Left at least once</dt><dd>= 3,354</dd></div>
+            </dl>
+            <p class="sum"><span>At least <b>40.1%</b></span> <a href="#compare/2024-09/2024-12/departures" aria-label="Compare months by departures"><span>Compare<span> months</span></span> <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a></p>
             <a class="onward" href="#lab/HHHRH/HRHRH">Can we count every return? <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
           </div>
         </div>

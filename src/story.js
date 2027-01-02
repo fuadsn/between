@@ -1,5 +1,6 @@
 import cohort from "../data/cohort.json" with { type: "json" };
 import { writeLink } from "./link.js";
+import { project } from "./history.js";
 import { angle, bandAt, BANDS, edgeAt, ROWS } from "./threads.js";
 import { createThreads } from "./raster.js";
 
@@ -12,10 +13,57 @@ const ease = (from, to, x) => {
 };
 
 const clocks = {
-  latest: "It skips trips through Needs More Ratings.",
+  latest: "It skips Needs More Ratings.",
   change: "Only this clock tracks every status change.",
-  score: "A new score can leave the status unchanged.",
+  score: "Scores can repeat the same status.",
 };
+
+// Turn the printed example into a replay. This is one invented history,
+// independent of the September totals and the two histories in the lab.
+function bindExample(figure) {
+  const timeline = figure.querySelector(".timeline");
+  const times = [...timeline.querySelectorAll("time")].map(time => time.textContent);
+  const steps = [...timeline.querySelectorAll("li")];
+  const arcs = timeline.querySelectorAll("path");
+  const result = figure.querySelector(".clock-times");
+  const readings = result.querySelectorAll("dd");
+  const event = result.querySelector("#score-event");
+  const notes = [
+    "All three clocks start at 09:00.",
+    "Left Helpful. Decision time: still 09:00.",
+    "Back to Helpful. Decision time: still 09:00.",
+    "Still Helpful. Only the score time changes.",
+  ];
+  function show(index) {
+    const { latestAt, changedAt, currentAt } = project("HRHH".slice(0, index + 1));
+    for (const [i, at] of [latestAt, changedAt, currentAt].entries()) {
+      readings[i].textContent = times[at - 1];
+      readings[i].dataset.at = at;
+    }
+    steps.forEach((step, i) => step.toggleAttribute("data-future", i > index));
+    arcs.forEach((arc, i) => arc.toggleAttribute("data-future", i >= index));
+    event.textContent = notes[index];
+  }
+  timeline.setAttribute("role", "radiogroup");
+  timeline.setAttribute("aria-labelledby", "example-name");
+  timeline.querySelector("ol").setAttribute("role", "presentation");
+  figure.querySelector(".time-hint").textContent = "Pick a time";
+  for (const [i, step] of steps.entries()) {
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = "score-time";
+    input.value = times[i];
+    input.checked = i === steps.length - 1;
+    input.onchange = () => show(i);
+    const label = document.createElement("label");
+    label.append(input, ...step.childNodes);
+    step.setAttribute("role", "presentation");
+    step.append(label);
+  }
+  show(steps.length - 1);
+  result.setAttribute("role", "status");
+  result.setAttribute("aria-atomic", "true");
+}
 
 /**
  * Tie the pinned threads to the text that scrolls between their two poles.
@@ -34,6 +82,7 @@ export function bindStory() {
   const [tally, meaning] = stage.querySelector(".tally").children;
   const beats = [...story.querySelectorAll(".beat")];
   const clock = story.querySelector(".tell");
+  bindExample(story.querySelector(".clock-example"));
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const small = matchMedia("(max-width: 700px), (max-height: 500px)");
   const paper = matchMedia("print");
@@ -66,7 +115,7 @@ export function bindStory() {
       range.selectNodeContents(walker.currentNode);
       boxes.push(...range.getClientRects());
     }
-    for (const control of element.querySelectorAll("fieldset, a, figure")) boxes.push(control.getBoundingClientRect());
+    for (const control of element.querySelectorAll("fieldset, a, figure, .addition")) boxes.push(control.getBoundingClientRect());
     return boxes.filter(box => box.width > 1);
   }
 
@@ -134,7 +183,7 @@ export function bindStory() {
   function describe() {
     if (pointed >= 0) return;
     captionBox.setAttribute("aria-hidden", "true");
-    captionBox.textContent = small.matches && caption === "fan" ? "One note per thread. Tap to pin its day." : captions[caption];
+    captionBox.textContent = small.matches && caption === "fan" ? "One thread per note. Tap to pin its day." : captions[caption];
   }
 
   /** What the threads should be doing here. */
@@ -152,7 +201,7 @@ export function bindStory() {
     const taut = lift > .5 ? 0 : open > .5 ? bothHelpful - laterChange : bothHelpful;
     if (tally.textContent !== number(taut)) {
       tally.textContent = number(taut);
-      meaning.textContent = lift > .5 ? "same score time" : open > .5 ? "show no later change" : "same decision time";
+      meaning.textContent = lift > .5 ? "same score time" : open > .5 ? "no later change" : "same decision time";
     }
     const next = stray > .5 ? "out" : lift > .5 ? "lift" : open > .5 ? "fan" : "line";
     if (next !== caption) {
@@ -289,12 +338,12 @@ export function bindStory() {
 
   /** Keep keyboard focus inside the readable part of the pinned drawing. */
   function reveal({ target }) {
-    if (!target.matches("a:focus-visible, input:focus-visible")) return;
+    if (!target.matches("a:focus-visible, input:focus-visible, .timeline input:focus")) return;
     const beat = target.closest(".beat");
     if (!beat) return; // The pinned link already sits at the bottom pole.
     requestAnimationFrame(() => {
       if (!poles || document.activeElement !== target || getComputedStyle(stage).visibility === "hidden") return;
-      const rect = (target === preview ? beat : target).getBoundingClientRect();
+      const rect = (target === preview ? beat : target.closest(".clock-example") ?? target).getBoundingClientRect();
       if (rect.top < poles.first + 12 || rect.bottom > poles.last - 12) go(beats.indexOf(beat));
       if (target === preview) readDay();
     });

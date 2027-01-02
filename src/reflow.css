@@ -25,6 +25,9 @@
     .timeline ol { grid-template-columns: minmax(0, 1fr); gap: .5em; }
     .timeline ol li { padding: .5em 0 0; text-align: left; border-top: 1px solid var(--line); }
     .timeline time { display: inline-block; height: auto; margin-right: 1em; }
+    .timeline li:has(input) { min-height: 44px; padding: .5em; }
+    #file .onward { margin-top: 1em; }
+    .addition div { flex-wrap: wrap; gap: .35em; }
     .story h1 { display: block; --size: min(22vw, 7rem); font-size: min(10vw, 3rem); line-height: 1.04; white-space: normal; }
     .story h1 .count { font-size: min(var(--size), calc(var(--frame) / (3 * var(--text-scale)))); line-height: 1.1; }
     .readings { display: block; }

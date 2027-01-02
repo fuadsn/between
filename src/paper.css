@@ -34,7 +34,7 @@
 
     /* The finding and the three readings remain visible at every scroll position. */
     .story, .beat { display: block; min-height: 0; }
-    .beat { padding: 5mm 0; margin: 0; }
+    .beat { padding: 3.5mm 0; margin: 0; }
     .beat + .beat { border-top: 1px solid var(--line); }
     .words, .tell label, .tell label:has(:checked), .words .setup, .story h1, .story h2 { color: inherit; }
     .words { font-size: 11.5pt; line-height: 1.4; }
@@ -46,7 +46,10 @@
     .story h2 { font-size: 21pt; max-width: 100%; line-height: 1.06; margin: 0 0 2.5mm; }
     .words p + p { margin-top: 2mm; }
     #file .words { grid-template-columns: 1fr 1fr; gap: 7mm; }
-    .clock-example { width: 100%; font-size: 11pt; color: inherit; }
+    .clock-example { width: 100%; font-size: 11pt; color: inherit; grid-area: auto; }
+    .timeline :checked + time { color: inherit; text-decoration: underline; text-underline-offset: .22em; }
+    .time-hint, .timeline input + time::before { display: none; }
+    #score-event { margin-top: 2mm; min-height: 0; }
     .timeline { --dip: 32px; --rail: 1.8em; margin: 2.5mm 0; font-size: 9.5pt; }
     .timeline li::before, .timeline li.out::before { background: white; border: 2px solid currentColor; }
     .clock-example dl { font-size: 9.5pt; padding-top: 2mm; }
@@ -58,7 +61,12 @@
     .tell label b { display: block; font-size: 23pt; }
     .tell label:has(:checked) { color: var(--back); }
     #tell-note { font-size: 10pt; color: var(--soft); }
-    .sum b { color: var(--out); font-size: 27pt; }
+    #out .words { display: grid; grid-template-columns: 1fr 1fr; gap: 0 7mm; align-items: center; }
+    .addition { grid-area: 1 / 2 / 4; margin: 0; font-size: 10pt; }
+    .addition div { padding-block: 1mm; }
+    .addition div:last-child { color: inherit; }
+    .words .sum { margin-top: 2mm; }
+    .sum b { display: inline; font-size: 27pt; vertical-align: middle; }
 
     .chapter { padding: 0; break-before: page; }
     .chapter h2, #data-heading, #lab-heading { font-size: 32pt; line-height: 1; }

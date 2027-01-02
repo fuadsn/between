@@ -229,7 +229,9 @@ function follow() {
   clearTimeout(timer);
   pending = undefined;
   for (const reset of clearShare.values()) reset();
-  const target = readLink(location.hash);
+  // The departures paragraph has its own native anchor, beyond the three
+  // numbered record views. Center it between the same fixed endpoints.
+  const target = location.hash === "#out" ? { section: "record", step: 3 } : readLink(location.hash);
   if (!target) return;
   if (target.section === "record") {
     // Each beat now occupies a screen. Start the tab order at this heading,
@@ -274,7 +276,7 @@ document.addEventListener("click", event => {
   const anchor = event.target.closest("a");
   if (!anchor) return;
   flushLink(); // Back should restore the last edit, even during a burst.
-  if (anchor.hash === location.hash && readLink(anchor.hash)) follow();
+  if (anchor.hash === location.hash && (anchor.hash === "#out" || readLink(anchor.hash))) follow();
 });
 document.addEventListener("visibilitychange", () => { if (document.hidden) flushLink(); });
 

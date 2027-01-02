@@ -107,11 +107,10 @@ test("the clock example separates first decision, last switch and subsequent sco
   await expect(page.locator("#clock h2")).toBeFocused();
 });
 
-test("the keyboard can read each of the 30 days, then leave the preview", async ({ page }) => {
+test("the keyboard can read each of the 30 days, then leave the preview", async ({ page, browserName }) => {
   await page.setViewportSize(phone);
   await open(page);
   const caption = page.locator(".stage .caption");
-  const initial = await caption.innerText();
   const day = page.locator("#record").getByRole("slider", { name: /September/ });
   await page.locator(".beat:first-child .onward").focus();
   await page.keyboard.press("Tab");
@@ -123,12 +122,72 @@ test("the keyboard can read each of the 30 days, then leave the preview", async 
     await expect(day).toHaveAttribute("aria-valuetext", new RegExp(`${row.day} September.*${row.laterChange} of ${row.bothHelpful}`));
   }
   await page.keyboard.press("Tab");
-  await expect(caption).toHaveText(initial);
+  await expect(page.locator(".timeline :checked")).toBeFocused();
+  await expect(caption).toHaveText("All 6,345 on the line.");
+  await expect(page.locator("#thread-link")).toHaveCount(0);
+  // Safari's default keyboard settings include links with Option-Tab.
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+  await expect(page.locator("#file .onward")).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(page.locator(".tell :checked")).toBeFocused();
   await expect(page).toHaveURL(site);
 });
 
-for (const [width, height] of [[320, 480], [480, 320], [568, 320], [667, 375], [844, 390]]) {
+const times = ["09:00", "10:00", "11:00", "12:00"];
+async function expectExample(page, i) {
+  const example = page.locator(".clock-example");
+  await expect(example.locator(":checked")).toHaveValue(times[i]);
+  await expect(example.locator("dd")).toHaveText([times[0], times[Math.min(i, 2)], times[i]]);
+  await expect(example.locator("li[data-future]")).toHaveCount(3 - i);
+  await expect(example.locator("path[data-future]")).toHaveCount(3 - i);
+  await expect(page.locator("#score-event")).toContainText([
+    "All three", "Left Helpful", "Back to Helpful", "Still Helpful",
+  ][i]);
+  await expect(page.locator(".tell :checked")).toHaveValue("change");
+  await expect(page).toHaveURL(site + "#record/1");
+}
+
+test("replay a single return, then follow the counts to the minimum departures", async ({ page, browserName }) => {
+  await page.setViewportSize(phone);
+  await open(page, "#record/1");
+  const timeline = page.getByRole("radiogroup", { name: "One invented history" });
+  await page.keyboard.press("Tab");
+  for (const i of [3, 2, 1, 0]) {
+    if (i !== 3) await page.keyboard.press("ArrowLeft");
+    await expectExample(page, i);
+    await expect(timeline.getByRole("radio", { checked: true })).toBeFocused();
+    await expect(page.locator("#score-event")).toBeInViewport({ ratio: .99 });
+  }
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#clock h2")).toBeFocused();
+  await page.locator(".see-out").press("Enter");
+  await expect(page.locator("#out h2")).toBeFocused();
+  await expect(page.locator("#out .addition dd")).toHaveText(["2,022", "+ 1,332", "= 3,354"]);
+  await expect(page.locator("#out .words")).toBeInViewport({ ratio: .99 });
+  await page.goBack();
+  await expect(page.locator("#clock h2")).toBeFocused();
+  await page.goBack();
+  await expect(page.locator("#file h2")).toBeFocused();
+  await expectExample(page, 0);
+});
+
+test.describe("score times by touch", () => {
+  test.use({ viewport: { width: 320, height: 480 }, hasTouch: true });
+  test("each time is a full touch target and the readings fit on a short phone", async ({ page }) => {
+    await open(page, "#record/1");
+    for (const i of [0, 1, 2, 3]) {
+      const target = page.locator(".timeline input").nth(i);
+      const { width, height } = await target.boundingBox();
+      expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+      await target.tap();
+      await expectExample(page, i);
+      await expect(page.locator(".clock-example")).toBeInViewport({ ratio: .99 });
+    }
+  });
+});
+
+for (const [width, height] of [[320, 480], [320, 667], [375, 667], [480, 320], [568, 320], [667, 375], [844, 390]]) {
   test(`the lead and clocks clear both ends of the drawing at ${width}×${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await open(page);
@@ -162,6 +221,9 @@ for (const [width, height] of [[320, 480], [480, 320], [568, 320], [667, 375], [
     await fits("#file .words");
     await expect(page.locator(".clock-example time:visible")).toHaveText(["09:00", "10:00", "11:00", "12:00"]);
     await expect(page.locator(".clock-example dd:visible")).toHaveText(["09:00", "11:00", "12:00"]);
+    await page.goto(site + "#out");
+    await expect(page.locator("#out h2")).toBeFocused();
+    await fits("#out .words");
   });
 }
 
