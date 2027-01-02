@@ -43,7 +43,7 @@ export function bindChecks(container) {
   if (bound.has(container)) return;
   bound.add(container);
   container.innerHTML = `
-    <p>Replay every H, R and N sequence of 1–9 steps in JavaScript. Compare the seven history fields with Python’s saved results using one SHA-256 digest per length.</p>
+    <p>Replay every possible history of one to nine scores in your browser. Compare the seven saved fields with X’s Python results using one SHA-256 digest per length.</p>
     <button type="button" id="run-checks">Run 29,523 checks</button>
     <p role="status" id="check-result"></p>
     <details id="digests" hidden>

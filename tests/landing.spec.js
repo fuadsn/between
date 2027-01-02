@@ -156,6 +156,15 @@ test.describe("static edition", () => {
     await expect(method).toContainText("cannot verify every historical run", { useInnerText: true });
     await expect(method.locator("a", { hasText: "Run the SQL query" })).toBeVisible();
     await expect(method.locator("#extra-score, button").filter({ visible: true })).toHaveCount(0);
+    const september = months.find(m => m.month === "2024-09");
+    const counts = ["total", "firstHelpful", "bothHelpful", "laterChange"].flatMap(key =>
+      [september[key], months.reduce((sum, m) => sum + m[key], 0)].map(n => n.toLocaleString("en-US")));
+    await expect(method.locator("#evidence-counts td")).toHaveText(counts);
+    await method.locator(".method-detail summary").first().click();
+    await expect(method.locator(".time-fields code")).toHaveText([
+      "timestampMillisOfFirstNonNMRStatus", "timestampMillisOfLatestNonNMRStatus",
+      "timestampMillisOfMostRecentStatusChange", "timestampMillisOfCurrentStatus",
+    ]);
     await method.locator(".foldout summary").click();
     await expect(method.locator("pre")).toContainText("SIL OPEN FONT LICENSE");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

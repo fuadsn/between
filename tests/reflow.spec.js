@@ -72,6 +72,15 @@ async function exercise(page) {
   });
   expect(spills).toEqual([]);
   await page.locator("#method-open").click();
+  await page.locator(".method-detail summary").first().click();
+  const split = await page.locator("#evidence-counts td").evaluateAll(cells =>
+    cells.filter(cell => {
+      const range = document.createRange();
+      range.selectNodeContents(cell);
+      return range.getClientRects().length !== 1;
+    }).map(cell => cell.textContent));
+  expect(split).toEqual([]);
+  await expect(page.locator("#evidence-counts").getByRole("cell")).toHaveCount(8);
   await page.locator("#recount summary").click();
   const dialog = page.locator("#method");
   expect(await dialog.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);

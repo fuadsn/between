@@ -68,9 +68,18 @@ function monthlyData({ months }) {
       ${number(m.laterChange)} of ${number(m.bothHelpful)} notes with Helpful at both ends had a later status change (${percent(m.laterChange, m.bothHelpful)}).</p>`);
     return row(monthName(m.month, "short"), m);
   });
+  // The method compares the opening cohort with the full window. Use the
+  // same UTC counts as the monthly table, including without JavaScript.
+  const september = months.find(m => m.month === "2024-09");
+  const evidence = [
+    ["Written", "total"], ["First rated Helpful", "firstHelpful"],
+    ["Helpful at both ends", "bothHelpful"], ["Of those, changed later", "laterChange"],
+  ].map(([label, key]) => `<tr role="row"><th scope="row" role="rowheader">${label}</th>` +
+    `<td role="cell">${number(september[key])}</td><td role="cell">${number(totals[key])}</td></tr>`);
   return {
     table: `<thead><tr>${headings}</tr></thead><tbody>${rows.join("\n")}</tbody><tfoot>${row("All", totals)}</tfoot>`,
     readings: readings.join("\n"),
+    evidence: evidence.join("\n"),
   };
 }
 
@@ -90,7 +99,7 @@ const policy = [
   "base-uri 'none'", "form-action 'none'",
 ].join("; ");
 
-const { table, readings } = monthlyData(cohort);
+const { table, readings, evidence } = monthlyData(cohort);
 const example = ["2024-09", "2024-12"].map(key => cohort.months.find(m => m.month === key));
 const returns = comparisonView(...example, "returns");
 const departures = comparisonView(...example, "departures");
@@ -116,7 +125,7 @@ const values = {
   data: data.replace("{{table}}", table).replace("{{readings}}", readings)
     .replace("{{pair}}", returns.chart).replace("{{departures}}", departures.chart)
     .replace("{{calculations}}", returns.math + departures.math),
-  method: method.replace("{{licenses}}", () => licenses),
+  method: method.replace("{{evidence}}", evidence).replace("{{licenses}}", () => licenses),
 };
 const html = template.replace(/\{\{(\w+)}}/g, (_, field) => {
   if (!Object.hasOwn(values, field)) throw Error(`Missing template value: ${field}`);

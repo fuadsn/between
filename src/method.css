@@ -1,0 +1,104 @@
+#method {
+  --inset: clamp(20px, 5vw, 48px);
+  width: min(760px, 100%); max-width: none;
+  height: 100dvh; max-height: none;
+  margin: 0 0 0 auto; padding: 0;
+  overflow: auto; overscroll-behavior: contain;
+  border: 0; background: var(--lift); color: #fff;
+}
+#method::backdrop { background: #000a; }
+@media screen {
+  /* Containing a descendant makes WebKit restore the scroll offset before
+     that descendant has its height back after print preview. */
+  #method, #method-notes { container: method / inline-size; }
+}
+.method-bar {
+  position: sticky; z-index: 1; top: 0;
+  padding: 16px var(--inset); background: var(--lift); border-bottom: 1px solid var(--line);
+}
+.method-bar header { display: flex; align-items: center; justify-content: space-between; }
+.method-bar h2 { font-size: clamp(30px, 4vw, 40px); font-weight: 850; line-height: 1; letter-spacing: -.045em; }
+.method-bar nav {
+  position: absolute; inset: 0 calc(var(--inset) + 78px) 0 auto;
+  gap: clamp(18px, 3vw, 30px); font-size: 15px; color: var(--soft);
+}
+.method-bar nav button { position: relative; }
+.method-bar nav [aria-current] { color: #fff; }
+.method-bar nav [aria-current]::after {
+  content: ""; position: absolute; inset: auto 0 0; border-bottom: 2px solid var(--back);
+}
+#method .method-body :is(button, summary, a, h3) { scroll-margin-top: 94px; }
+.method-body { padding: 28px var(--inset, 0px) 56px; overflow-wrap: anywhere; }
+#method-notes .method-body { max-width: 44rem; }
+#method-notes :is(.extra-score, #checks) { display: none; }
+.method-body h3 {
+  margin: 1.65em 0 .55em; font-size: clamp(24px, 3vw, 30px); color: #fff;
+  font-weight: 750; line-height: 1.1; letter-spacing: -.045em; text-wrap: balance;
+}
+.method-body h3:first-child { margin-top: 0; }
+.method-body h3:focus-visible { outline: none; position: relative; }
+.method-body h3:focus-visible::before {
+  content: ""; position: absolute; inset: .02em auto .02em -12px; border-inline-start: 3px solid var(--out);
+}
+.method-body .prose { font-size: 17px; line-height: 1.5; }
+.method-body .prose p + p { margin-top: .8em; }
+.method-body a, .method-body summary { color: #fff; }
+.method-body a:hover { text-decoration-thickness: 2px; }
+.method-body .foldout { margin-top: 2em; }
+.method-body pre { margin: 0; font: 500 12px/1.55 var(--mono); white-space: pre-wrap; color: var(--soft); }
+
+#evidence-counts {
+  width: 100%; margin-top: 1.2em; border-collapse: collapse;
+  font-size: clamp(14px, 3.85vw, 16px); font-variant-numeric: tabular-nums; line-height: 1.25;
+}
+#evidence-counts :is(td, th) { padding: .66em 0 .66em .7em; text-align: right; font-weight: 600; }
+#evidence-counts th:first-child { padding-left: 0; text-align: left; width: 45%; }
+#evidence-counts thead th { font-weight: 500; }
+#evidence-counts td { color: #fff; overflow-wrap: normal; }
+#evidence-counts tbody tr { border-top: 1px solid var(--line); }
+#evidence-counts tbody tr:last-child > * { color: var(--back); font-weight: 750; }
+/* With enlarged text put the row label above both counts. Explicit table
+   roles keep those rows and headers connected when displayed as a grid. */
+@container method (width < 13.5lh) {
+  #evidence-counts, #evidence-counts :is(thead, tbody) { display: block; }
+  #evidence-counts tr { display: grid; grid-template-columns: 4fr 5fr; align-items: end; padding: .5em 0; }
+  #evidence-counts th:first-child { grid-column: 1 / -1; width: auto; }
+  #evidence-counts :is(th, td) { padding: .1em 0; }
+  #evidence-counts tr > :nth-child(2) { text-align: left; }
+}
+.method-detail { margin-top: 1.1em; border-block: 1px solid var(--line); }
+.method-detail + .method-detail { margin-top: 0; border-top: 0; }
+.method-detail summary { padding-block: 14px; font-weight: 650; line-height: 1.3; }
+.method-detail summary::marker { color: var(--out); }
+.method-detail[open] { padding-bottom: 1em; }
+.method-detail p { font-size: 16px; }
+.time-fields { margin-block: 1em; }
+.time-fields div {
+  display: flex; justify-content: space-between; flex-wrap: wrap; align-items: baseline;
+  gap: .15em 1em; border-top: 1px solid var(--line); padding-block: .55em; font-size: 15px;
+}
+.time-fields code { font: 500 13px/1.4 var(--mono); color: #fff; letter-spacing: 0; }
+@container method (width < 34em) {
+  .time-fields div { display: grid; grid-template-columns: minmax(0, 1fr); }
+}
+.source-links { margin-block: 1.2em; border-bottom: 1px solid var(--line); }
+.method-body .source-links a {
+  display: flex; justify-content: space-between; align-items: center; gap: 1em; min-height: 50px;
+  border-top: 1px solid var(--line); padding-block: .55em; text-decoration: none; font-weight: 600;
+}
+.source-links svg { color: var(--out); }
+.method-body .source-links a:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .2em; }
+@media screen and (max-width: 640px) {
+  .method-bar { padding-block: 12px 0; }
+  .method-bar nav { position: static; justify-content: space-between; gap: .6em; margin-top: 6px; font-size: 14px; }
+  #method .method-body :is(button, summary, a, h3) { scroll-margin-top: 124px; }
+  .method-body { padding-top: 22px; }
+}
+@media screen and (max-height: 500px) {
+  .method-bar { padding-block: 8px; }
+  .method-bar nav { margin: 0; }
+}
+@media (forced-colors: active) {
+  #method { border: 1px solid ButtonText; }
+  .method-bar nav [aria-current] { text-decoration: underline; text-underline-offset: .2em; }
+}

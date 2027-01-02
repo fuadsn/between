@@ -1,4 +1,4 @@
-import { bindChecks } from "./checks.js";
+import { bindMethod } from "./method.js";
 import { bindStory } from "./story.js";
 import { readLink, writeLink } from "./link.js";
 import { bindData } from "./data.js";
@@ -57,29 +57,7 @@ function remember(state) {
 }
 
 const method = get("method");
-// The same source notes work as a native disclosure in the script-free edition.
-const notes = get("method-notes");
-method.append(notes.querySelector(".method-body"));
-notes.remove();
-bindChecks(get("checks"));
-for (const opener of document.querySelectorAll("[data-method]")) {
-  opener.addEventListener("click", () => {
-    opener.focus({ preventScroll: true });
-    method.showModal();
-    method.scrollTop = 0;
-    if (opener.dataset.method === "verify") {
-      get("run-checks").focus({ preventScroll: true });
-      get("checks-heading").scrollIntoView({ block: "start", behavior: "instant" });
-    }
-  });
-}
-get("close-method").onclick = () => method.close();
-get("extra-score").onclick = () => method.close();
-method.addEventListener("click", e => {
-  if (e.target !== method) return;
-  const r = method.getBoundingClientRect();
-  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) method.close();
-});
+const methodBarHeight = bindMethod(method);
 
 const story = bindStory();
 const data = bindData(remember);
@@ -116,7 +94,7 @@ function revealControl({ target }) {
       target.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
     }
     const dialog = target.closest("dialog");
-    const header = dialog?.querySelector("header").getBoundingClientRect().bottom ?? 0;
+    const header = dialog ? methodBarHeight() : 0;
     const group = target.closest(".clocks, [role=radiogroup], .plot, .zip-actions label") ?? target;
     const reading = target.id === "day" ? get("day-result") : target.id === "arch" ? get("arch-count")
       : target.name === "extra" ? document.querySelector(".experiment-result")

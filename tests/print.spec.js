@@ -362,6 +362,11 @@ test("a scrolled source dialog and sorted table keep their own positions after p
   await expect(input).toBeInViewport();
   await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
   await preview(page.locator("dialog:modal"), input);
+  const source = page.locator(".source-links a").last();
+  await source.focus();
+  await page.locator("#method").evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await expect(page.locator(".method-bar [aria-current]")).toHaveText("Sources");
+  await preview(page.locator("dialog:modal"), source);
   await page.keyboard.press("Escape");
   await page.locator("#all-months summary").press("Enter");
   const table = page.locator(".table-box");
@@ -375,6 +380,28 @@ test("a scrolled source dialog and sorted table keep their own positions after p
 
 test.describe("script-free print", () => {
   test.use({ javaScriptEnabled: false });
+  test("expanded method adds two pages of legible counts, field names and sources", async ({ page, browserName }) => {
+    await page.goto(app);
+    await page.locator("#method-notes > summary").click();
+    for (const detail of await page.locator(".method-detail summary").all()) await detail.click();
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator("#method-notes")).toBeVisible();
+    await expect(page.locator(".time-fields code:visible")).toHaveCount(4);
+    await expect(page.locator("#evidence-counts td:visible")).toHaveCount(8);
+    await expect(page.locator(".source-links a:visible")).toHaveCount(5);
+    for (const item of ["#evidence-counts td", ".time-fields code", ".source-links a"]) {
+      await expect(page.locator(item).first()).toHaveCSS("color", "rgb(41, 52, 68)");
+    }
+    await page.emulateMedia({ media: null });
+    if (browserName === "chromium") {
+      for (const format of Object.keys(papers)) {
+        const pdf = await page.pdf({ format });
+        expect(pages(pdf)).toBe(5);
+        expect(pdf.toString("latin1")).toContain("/docs/sql.md)");
+      }
+    }
+  });
+
   test("the example shares a row with the explanation, and each count aligns with its month", async ({ page, browserName }) => {
     await page.goto(app + "#record/1");
     await expect.poll(() => page.evaluate(() => document.fonts.status)).toBe("loaded");

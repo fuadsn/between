@@ -1,34 +1,73 @@
 <dialog id="method" aria-labelledby="method-heading">
-  <header>
-    <h2 id="method-heading">Method</h2>
-    <button type="button" id="close-method" aria-label="Close method" class="ring" autofocus><svg aria-hidden="true" class="close-icon"><use href="#plus"/></svg></button>
-  </header>
+  <div class="method-bar">
+    <header>
+      <h2 id="method-heading">Method</h2>
+      <button type="button" id="close-method" aria-label="Close method" class="ring" autofocus><svg aria-hidden="true" class="close-icon"><use href="#plus"/></svg></button>
+    </header>
+    <nav aria-label="Method sections">
+      <button type="button" aria-controls="evidence-heading">Evidence</button>
+      <button type="button" aria-controls="limits-heading">Limits</button>
+      <button type="button" aria-controls="checks-heading">Checks</button>
+      <button type="button" aria-controls="sources-heading">Sources</button>
+    </nav>
+  </div>
 </dialog>
 <details class="frame foldout" id="method-notes">
   <summary>Method and sources</summary>
   <div class="method-body">
     <div class="prose">
-      <h3>One file, two endpoints</h3>
-      <p>Both statuses come from X’s <a href="https://x.com/i/communitynotes/download-data">30 December 2026 export</a>. “First decision” means the first status other than Needs More Ratings (NMR). “Last status” is the last one recorded, which can predate the export by months.</p>
-      <p>The file contains 3,701,126 distinct notes. We grouped the 2,379,074 written from August 2024 through November 2026 by creation month in UTC. Of 79,412 written in September 2024, 8,367 had Helpful as their first decision. Of those, 6,345 also read Helpful in the file and 2,022 read NMR.</p>
-      <p>The opening drawing uses daily totals. Each thread represents one note. The blue and gold arcs group the 1,332 later changes by the day the note was written, starting with 1 September on the inside. A wider arc doesn’t mean a longer absence. The monthly chart uses one arch per month, with height proportional to the share with a later change.</p>
+      <h3 id="evidence-heading" tabindex="-1">One file, two endpoints</h3>
+      <p>X’s <a href="https://x.com/i/communitynotes/download-data">30 December 2026 export</a> contains 3,701,126 distinct notes. We grouped notes written from August 2024 through November 2026 by creation month in UTC.</p>
+      <p>The <strong>first decision</strong> is the first status other than Needs More Ratings (NMR). The <strong>last status</strong> is the one on file. It can predate the export by months.</p>
+      <table id="evidence-counts" role="table" aria-label="Successive groups of notes by month written in UTC">
+        <thead role="rowgroup"><tr role="row">
+          <th scope="col" role="columnheader">Notes</th>
+          <th scope="col" role="columnheader">Sep 2024</th>
+          <th scope="col" role="columnheader">All 28 months</th>
+        </tr></thead>
+        <tbody role="rowgroup">{{evidence}}</tbody>
+      </table>
       <h3>How do we infer a return?</h3>
-      <p>In <strong>1,332 of the 6,345</strong>, <code>timestampMillisOfMostRecentStatusChange</code> is later than <code>timestampMillisOfFirstNonNMRStatus</code>. Both endpoints say Helpful.</p>
-      <p><a href="https://github.com/twitter/communitynotes/blob/2fd4b7f37488c465577aada358382dd04d79fcbd/scoring/src/scoring/note_status_history.py#L104-L124">X’s published updater</a> advances the change time only on a switch. A later switch ending in Helpful implies an earlier departure. We detected no later change for the other 5,013.</p>
-      <p>The 21.0% return figure covers only notes with Helpful at both ends. Add the 2,022 that last read NMR to the 1,332 inferred returns: at least 3,354 of the 8,367 first rated Helpful (40.1%) left Helpful at some point.</p>
-      <p>Across all 28 months, 47,634 ended on NMR and 19 on Not Helpful. Add 34,385 inferred returns: at least <strong>82,038 of 250,362</strong> notes first rated Helpful left it (32.8%). A <a href="https://github.com/fuadsn/between/blob/main/tools/departures.sql">separate count of later changes</a> gives the same total in every month. Each note counts once, even if it switched repeatedly.</p>
-      <p>Scoring can happen without a switch. Across all 28 months we matched the same 202,709 notes in <a href="https://github.com/fuadsn/between/blob/main/docs/clocks.md#one-day-apart">two consecutive exports</a>. On 100 notes the last score advanced while the other six fields stayed the same.</p>
-      <p>The first and latest non-NMR labels <em>and times</em> also match. The <a href="https://github.com/twitter/communitynotes/blob/2fd4b7f37488c465577aada358382dd04d79fcbd/scoring/src/scoring/note_status_history.py#L193-L204">latest pair</a> skips NMR and changes on a flip between Helpful and Not Helpful. With complete updates and distinct, increasing times, the detour was through NMR.</p>
-      <p>The update rules for these fields stayed the same across <a href="https://github.com/fuadsn/between/blob/main/docs/revisions.md">210 public commits</a>. X <a href="https://github.com/twitter/communitynotes/blob/2fd4b7f37488c465577aada358382dd04d79fcbd/README.md#how-to-contribute-to-this-repo">develops the scorer internally</a>, so we cannot verify every historical run. <a href="https://github.com/fuadsn/between/blob/main/docs/boundaries.md">Ties or skipped writes</a> can obscure the route. Neither the curves nor the recorded gap measure time away. The file supplies no exact return count, cause or audience.</p>
-      <h3 id="checks-heading">Check the evidence</h3>
-      <p>The history lab supplies invented final statuses to a model of how they’re saved. Its five-step example ends on a return. Every real record with Helpful at both ends was scored again after its last change. <span class="extra-score"><a href="#lab/HHHRHH/HRHRHH" id="extra-score">Add that extra score</a> to both examples and they still match.</span></p>
-      <p>We ran X’s Python function on invented, unlocked notes starting in NMR. The browser checks the model against those results. We supply each status directly, so this tests how it is saved, without predicting how people would rate a note.</p>
+      <p><strong>Observed.</strong> For 1,332 of the 6,345 September notes with Helpful at both ends (21.0%), the last change came after the first Helpful decision. We detected no later change for the other 5,013.</p>
+      <p><strong>Inferred.</strong> <a href="https://github.com/twitter/communitynotes/blob/2fd4b7f37488c465577aada358382dd04d79fcbd/scoring/src/scoring/note_status_history.py#L104-L124">X’s published updater</a> advances the change time only on a switch. A note that switched back to Helpful must have left it first.</p>
+      <p>The first and latest decisions also match in both label and time. The <a href="https://github.com/twitter/communitynotes/blob/2fd4b7f37488c465577aada358382dd04d79fcbd/scoring/src/scoring/note_status_history.py#L193-L204">latest decision</a> skips NMR and changes on a flip between Helpful and Not Helpful. With complete updates and distinct, increasing times, the detour was through NMR.</p>
+      <details class="method-detail">
+        <summary>Which timestamps did we compare?</summary>
+        <p>For notes with Helpful at both ends, count each clock only if it’s strictly later than the first decision.</p>
+        <dl class="time-fields">
+          <div><dt>First decision</dt><dd><code>timestampMillisOf<wbr>FirstNonNMRStatus</code></dd></div>
+          <div><dt>Latest decision</dt><dd><code>timestampMillisOf<wbr>LatestNonNMRStatus</code></dd></div>
+          <div><dt>Last change</dt><dd><code>timestampMillisOf<wbr>MostRecentStatusChange</code></dd></div>
+          <div><dt>Last score</dt><dd><code>timestampMillisOf<wbr>CurrentStatus</code></dd></div>
+        </dl>
+        <p>Scoring can happen without a switch. We matched the same 202,709 notes in <a href="https://github.com/fuadsn/between/blob/main/docs/clocks.md#one-day-apart">two consecutive exports</a>. On 100 notes the last score advanced while the other six fields stayed the same.</p>
+      </details>
+      <details class="method-detail">
+        <summary>How do the drawings use the data?</summary>
+        <p>Each thread represents one note. The opening groups the 1,332 later changes by the day the note was written, starting with 1 September on the inside. A wider arc doesn’t mean a longer absence.</p>
+        <p>The monthly chart uses one arch per month. Height shows the share with a later change among notes with Helpful at both ends. The daily charts also group notes by when they were written.</p>
+      </details>
+      <h3>How many ever left?</h3>
+      <p>Start with all 8,367 September notes first rated Helpful. Of these, 2,022 last read NMR. Add the 1,332 inferred returns: <strong>at least 3,354 of 8,367 (40.1%)</strong> left Helpful at some point.</p>
+      <p>Across all 28 months, 47,634 ended on NMR and 19 on Not Helpful. Add 34,385 inferred returns: <strong>at least 82,038 of 250,362 (32.8%)</strong> left. Each note counts once, even if it switched repeatedly. A <a href="https://github.com/fuadsn/between/blob/main/tools/departures.sql">separate count of later changes</a> gives the same total in every month.</p>
+      <h3 id="limits-heading" tabindex="-1">What the file can’t tell us</h3>
+      <p>The timestamps don’t tell us <strong>how often</strong> a note returned, <strong>how long</strong> it was away, why it changed or who saw it. <a href="https://github.com/fuadsn/between/blob/main/docs/boundaries.md">Tied times or skipped updates</a> can obscure the route.</p>
+      <p>The rules for these seven fields stayed the same across <a href="https://github.com/fuadsn/between/blob/main/docs/revisions.md">210 public commits</a>. X <a href="https://github.com/twitter/communitynotes/blob/2fd4b7f37488c465577aada358382dd04d79fcbd/README.md#how-to-contribute-to-this-repo">develops the scorer internally</a>, so we cannot verify every historical run.</p>
+      <p>X’s code dates last-change tracking to 2 July 2024. We included complete months after July and before the partial December 2026 export. Newer notes had less time to change. The rules for assigning scores also changed over time.</p>
+      <h3 id="checks-heading" tabindex="-1">Check the evidence</h3>
     </div>
     <div id="checks"></div>
     <div class="prose">
-      <h3>Reproduce the work</h3>
-      <p>X’s code dates last-change tracking to 2 July 2024. We included 28 complete creation months after July and before the partial December 2026 release. Later cohorts have less follow-up. Scoring rules also changed over time.</p>
-      <p><a href="https://github.com/fuadsn/between/blob/main/docs/data.md">Archive and aggregation</a> · <a href="https://github.com/fuadsn/between/blob/main/docs/sql.md">Run the SQL query</a> · <a href="https://github.com/fuadsn/between/blob/main/docs/invariants.md">Proof and limits</a> · <a href="https://github.com/fuadsn/between/blob/main/docs/updater.md">Python replay</a> · <a href="https://github.com/twitter/communitynotes/blob/2fd4b7f37488c465577aada358382dd04d79fcbd/documentation/under-the-hood/download-data.md#note-status-history">X’s data dictionary</a></p>
+      <p>We ran X’s Python function on invented, unlocked notes starting in NMR. We supplied each status directly to test how it’s saved. The lab makes no prediction about how people would rate a note.</p>
+      <p>The lab’s five-step example ends on a return. All 202,709 real notes with Helpful at both ends were scored again after their last change. <span class="extra-score"><a href="#lab/HHHRHH/HRHRHH" id="extra-score">Add that extra score</a> to both examples and they still match.</span></p>
+      <h3 id="sources-heading" tabindex="-1">Sources and code</h3>
+      <div class="source-links">
+        <a href="https://github.com/fuadsn/between/blob/main/docs/data.md">Archive and aggregation <svg aria-hidden="true"><use href="#external"/></svg></a>
+        <a href="https://github.com/fuadsn/between/blob/main/docs/sql.md">Run the SQL query <svg aria-hidden="true"><use href="#external"/></svg></a>
+        <a href="https://github.com/fuadsn/between/blob/main/docs/invariants.md">Proof and limits <svg aria-hidden="true"><use href="#external"/></svg></a>
+        <a href="https://github.com/fuadsn/between/blob/main/docs/updater.md">Python replay <svg aria-hidden="true"><use href="#external"/></svg></a>
+        <a href="https://github.com/twitter/communitynotes/blob/2fd4b7f37488c465577aada358382dd04d79fcbd/documentation/under-the-hood/download-data.md#note-status-history">X’s data dictionary <svg aria-hidden="true"><use href="#external"/></svg></a>
+      </div>
       <p>Between is an independent project by <a href="https://github.com/fuadsn">Fuad</a>. This page works offline. It contains aggregate counts and invented sequences. Files you choose stay on your device.</p>
     </div>
     <details class="foldout"><summary>Credits and licenses</summary><pre>{{licenses}}</pre></details>

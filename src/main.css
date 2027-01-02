@@ -3,6 +3,7 @@
 @import "./compare.css";
 @import "./lab.css";
 @import "./extra.css";
+@import "./method.css";
 @import "./checks.css";
 @import "./still.css";
 @import "./reflow.css";
@@ -108,7 +109,7 @@ nav :is(a, button):hover { text-decoration: underline; text-underline-offset: .3
   scroll-margin-top: calc(clamp(24px, 4svh, 56px) - var(--space));
 }
 .chapter h2 { font-size: clamp(46px, 7.4vw, 118px); font-weight: 850; line-height: .98; letter-spacing: -.042em; word-spacing: .04em; text-wrap: balance; }
-.chapter h3, #method h3 { font-weight: 750; line-height: 1.05; letter-spacing: -.045em; }
+.chapter h3 { font-weight: 750; line-height: 1.05; letter-spacing: -.045em; }
 .chapter-head { margin-bottom: clamp(40px, 5vw, 84px); }
 .chapter-head .prose { display: grid; grid-template-columns: 1fr 1fr; gap: 2.2em; max-width: 56em; margin-top: 1.7em; }
 .chapter-head .prose p + p { margin: 0; }
@@ -137,39 +138,6 @@ nav :is(a, button):hover { text-decoration: underline; text-underline-offset: .3
 footer { border-top: 1px solid var(--line); gap: 24px; padding-block: 35px; }
 footer > div { gap: 2em; }
 footer span { font-size: 14px; color: var(--soft); }
-dialog {
-  width: min(760px, 100%);
-  max-width: none;
-  height: 100dvh;
-  max-height: none;
-  margin: 0 0 0 auto;
-  padding: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  border: 0;
-  background: var(--lift);
-  color: #fff;
-}
-dialog::backdrop { background: #000a; }
-dialog header {
-  position: sticky; z-index: 1; top: 0;
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 18px clamp(20px, 5vw, 48px);
-  background: linear-gradient(var(--lift) 80%, #0e101600);
-}
-dialog h2 { font-size: clamp(30px, 4vw, 42px); font-weight: 850; line-height: 1; letter-spacing: -.045em; }
-.method-body { padding: 8px clamp(20px, 5vw, 48px) 64px; overflow-wrap: anywhere; }
-#method-notes .method-body { padding-inline: 0; max-width: 44rem; }
-#method-notes .extra-score { display: none; }
-.method-body h3 { margin: 1.6em 0 .55em; font-size: clamp(24px, 3vw, 30px); color: #fff; }
-.method-body h3:first-child { margin-top: .3em; }
-.method-body .prose { font-size: 17px; line-height: 1.5; }
-.method-body .prose p + p { margin-top: 1em; }
-.method-body a { color: #fff; }
-.method-body code { font: 500 .84em var(--mono); color: #fff; }
-.method-body .foldout { margin-top: 2em; }
-.method-body pre { margin: 0; font: 500 11px/1.55 var(--mono); white-space: pre-wrap; color: var(--soft); }
-dialog :is(button, summary, a, h3) { scroll-margin-top: 92px; }
 
 @media (max-width: 900px) {
   .chapter-head .prose { grid-template-columns: 1fr; gap: .8em; max-width: 36em; margin-top: 1.3em; }
@@ -201,7 +169,6 @@ dialog :is(button, summary, a, h3) { scroll-margin-top: 92px; }
   }
   :focus-visible { outline: 3px solid Highlight !important; }
   .primary, dialog { border: 1px solid ButtonText; }
-  dialog header { background: Canvas; }
   .stage { visibility: hidden; }
   .tell label:has(:checked) { border-inline-start: 4px solid Highlight; padding-inline-start: .5em; }
   canvas:not(#marks), .knot::before, .knot::after, #skyline { display: none; }

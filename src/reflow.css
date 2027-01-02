@@ -116,11 +116,17 @@
     .chapter-foot { row-gap: 8px; }
     .chapter-foot .inline-link { text-align: left; }
     #method { width: min(38.75rem, 100%); }
-    dialog header { gap: 12px; }
+    /* Keep the close button pinned, and let a wrapped index scroll away. */
+    .method-bar { display: contents; }
+    .method-bar header {
+      position: sticky; top: 0; z-index: 1; gap: 12px;
+      padding: 12px var(--inset); background: var(--lift);
+    }
+    .method-bar nav { position: static; margin: 0; padding-inline: var(--inset); gap: .5em 1em; flex-wrap: wrap; }
     dialog h2 { font-size: 1.25rem; }
     #close-method { flex: none; }
     #method h3 { font-size: min(30px, 8.8vw); }
-    #method :is(button, summary, a, h3) { scroll-margin-top: 7rem; }
+    #method .method-body :is(button, summary, a, h3), .method-bar button { scroll-margin-top: 7rem; }
     #checks :is(button, label) { line-height: 1.4; }
   }
 }

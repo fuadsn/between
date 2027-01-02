@@ -215,6 +215,17 @@
     #match-groups a { display: grid; grid-template-columns: 1fr; gap: 0; padding: 0; min-height: 0; }
     #match-groups span { text-align: left; }
     .extra-static > div { font-size: 10pt; }
+    #method-notes[open] { break-before: page; }
+    #method-notes .method-body { padding-block: 2mm; }
+    #method-notes :is(.prose, .method-detail p, .time-fields div, #evidence-counts) { font-size: 11pt; line-height: 1.35; }
+    #method-notes :is(h3, a, summary, code, td, pre) { color: inherit; }
+    #method-notes h3 { font-size: 16pt; margin: .9em 0 .4em; break-after: avoid; }
+    #method-notes h3:first-child, #method-notes #checks + .prose { margin-top: 0; }
+    #method-notes :is(summary, .time-fields div, th, td) { padding-block: 1.5mm; }
+    #method-notes :is(summary, .time-fields) { break-after: avoid; }
+    #method-notes :is(.time-fields, .source-links) { margin-block: 2mm; break-inside: avoid; }
+    #method-notes .source-links { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8mm; }
+    #method-notes .source-links a { min-height: 0; padding-block: 1.5mm; }
     .math { padding-block: 2mm 4mm; }
     .distribution-title, .example { margin-top: 3mm; }
     .histogram { height: 20mm; margin-bottom: 4mm; }

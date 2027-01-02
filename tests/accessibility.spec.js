@@ -72,6 +72,10 @@ for (const width of [320, 390, 768, 1440]) {
     await opener.press("Enter");
     await expect(page.locator("dialog#method:modal:focus-within")).toBeVisible();
     await audit(page, "method open");
+    await dialog.locator(".method-detail summary").first().press("Enter");
+    await dialog.locator("[aria-controls=checks-heading]").press("Enter");
+    await dialog.locator("#recount summary").press("Enter");
+    await audit(page, "timestamps and archive controls");
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(opener).toBeFocused();
