@@ -143,7 +143,7 @@ test.describe("static edition", () => {
     await expect(page.locator("#sort-hint")).toBeHidden();
     await expect(page.locator("#lab")).toContainText("A: HHHRH", { useInnerText: true });
     await expect(page.locator("#lab")).toContainText("B: HRHRH", { useInnerText: true });
-    await expect(page.locator(".bench, #skyline, #method-open").filter({ visible: true })).toHaveCount(0);
+    await expect(page.locator(".bench, #skyline, #method-open, .chapter-foot").filter({ visible: true })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
 

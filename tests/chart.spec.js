@@ -14,6 +14,8 @@ async function expectChart(page, row, current = row.laterChange) {
   await expect(page.locator('select#month')).toHaveValue(row.month);
   await expect(page.locator('#chart-current')).toHaveText(format(current));
   await expect(page.locator('#chart-total')).toHaveText(format(row.bothHelpful));
+  const labels = await page.locator('.clocks label').evaluateAll(labels => labels.map(l => l.dataset.count));
+  expect(labels).toEqual(['0', format(row.laterChange), format(row.bothHelpful)]);
 }
 
 test('starts on September change and updates for both Decembers', async ({ page }) => {
@@ -257,20 +259,75 @@ test('the month overview previews on hover, selects on release and follows the c
   const picker = page.locator('#arch');
   const december = months.findIndex(m => m.month === '2024-12');
   await chart.scrollIntoViewIfNeeded();
+  await expect(page.locator('#skyline')).toHaveAttribute('data-ready');
+  await expect(page.locator('.arch-peak span')).toHaveText('Dec 2024 · 44.8%');
+  await expect(page.locator('#arch-mode')).toHaveText('Selected');
+  await expect(page.locator('#arch-count')).toHaveText('1,332 of 6,345');
   const { x, y, width, height } = await chart.boundingBox();
   const point = [x + width * (december + .5) / months.length, y + height * .75];
   await page.mouse.move(...point);
   await expect(preview).toHaveText('Dec 2024 44.8%');
+  await expect(page.locator('#arch-mode')).toHaveText('Preview');
+  await expect(page.locator('#arch-count')).toHaveText('4,129 of 9,213');
+  await expect(page.locator('#arch-days')).toHaveAttribute('href', '#data/2024-09');
   await expect(picker).toHaveValue('1');
   await expectChart(page, months[1]);
   await page.mouse.move(0, 0);
   await expect(preview).toHaveText('Sep 2024 21.0%');
   await page.mouse.click(...point);
+  await expect(page.locator('#arch-mode')).toHaveText('Selected');
+  await expect(page.locator('#arch-days')).toHaveAttribute('href', '#data/2024-12');
   await expectChart(page, months[december]);
   await expect(page).toHaveURL(/#data\/2024-12$/);
   await expect(picker).toHaveAttribute('aria-valuetext', /Dec 2024, 44\.8%/);
   await page.locator('#next-month').click();
   await expect(picker).toHaveValue(String(december + 1));
+});
+
+test('the peak and month cursor follow the drawn scale while the preview changes', async ({ page }) => {
+  const chart = page.locator('#skyline canvas');
+  const peak = page.locator('.arch-peak');
+  const cursor = page.locator('.arch-point');
+  const rates = months.map(m => m.laterChange / m.bothHelpful);
+  const highest = Math.max(...rates);
+  for (const width of [320, 390, 768, 1000, 1280, 1600]) {
+    await page.setViewportSize({ width, height: 900 });
+    await chart.scrollIntoViewIfNeeded();
+    await expect(page.locator('#skyline')).toHaveAttribute('data-ready');
+    const bounds = await chart.boundingBox();
+    const center = i => bounds.x + bounds.width * (i + .5) / months.length;
+    const top = await peak.boundingBox();
+    expect(Math.abs(top.x - center(rates.indexOf(highest)))).toBeLessThan(1);
+    const y = top.y + top.height / 2;
+    for (const i of [0, 1, 4, 12, 23, 27]) {
+      await page.mouse.move(center(i), bounds.y + bounds.height * .9);
+      await expect(page.locator('#arch-count')).toHaveText(`${format(months[i].laterChange)} of ${format(months[i].bothHelpful)}`);
+      const marker = await cursor.boundingBox();
+      expect(Math.abs(marker.x - center(i))).toBeLessThan(1);
+      expect(marker.height / (bounds.y + bounds.height - 1 - y)).toBeCloseTo(rates[i] / highest, 2);
+      expect(await peak.boundingBox()).toEqual(top);
+    }
+  }
+});
+
+test('View by day follows the chosen month and day and opens the return clock', async ({ page }) => {
+  const jump = page.getByRole('link', { name: 'View by day: September 2024 returns' });
+  await page.locator('#day').press('End');
+  await page.locator('[for=clock-score]').click();
+  await expect(page.locator('#clock-score')).toHaveAccessibleName('Last score: 6,345 of 6,345');
+  await expect(jump).toHaveAttribute('href', '#data/2024-09/change/30');
+  await jump.press('Enter');
+  await expect(page.locator('#calendar')).toBeFocused();
+  await expect(page.locator('#clock-change')).toBeChecked();
+  await expect(page.locator('#day')).toHaveValue('30');
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.locator('#arch').press('End');
+  await expect(page.locator('#arch-count')).toBeInViewport({ ratio: .99 });
+  await expect(page.locator('#arch')).toHaveAttribute('aria-valuetext', /Nov 2026.*\d of [\d,]+/);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#calendar')).toBeFocused();
+  await expect(page.locator('#calendar')).toBeInViewport({ ratio: .99 });
+  await expect(page).toHaveURL(/#data\/2026-11\/change\/30$/);
 });
 
 test('the overview works by keyboard from the first to the last month', async ({ page }) => {

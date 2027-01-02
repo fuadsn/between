@@ -1,36 +1,56 @@
 /* The heading sits in the space above the shorter arches. */
-.months { position: relative; }
+.months { position: relative; --inset: 31.5%; }
+.peak-label {
+  font-size: clamp(14px, 1.15vw, 18px); line-height: 1.2; font-weight: 600;
+  letter-spacing: -.015em; color: var(--back); margin-bottom: 1.12em;
+}
 #data-heading { font-size: min(11vw, 6.5rem); }
-#skyline { position: relative; height: 300px; margin-bottom: 90px; }
-#skyline canvas { display: block; width: 100%; height: 100%; touch-action: pan-y pinch-zoom; cursor: pointer; border-bottom: 1.5px solid #fff; }
-#arch { bottom: 0; left: 50%; scroll-margin-bottom: 90px; }
-#skyline:focus-within .peek { outline: 3px solid var(--out); outline-offset: 3px; }
-#skyline p { position: absolute; white-space: nowrap; }
-.peek {
-  --half: 4.7em;
-  top: calc(100% + 14px);
-  left: clamp(var(--half), 100% * var(--at), 100% - var(--half));
-  transform: translateX(-50%);
-  font-size: 15px;
-  letter-spacing: -.02em;
-  color: var(--soft);
+#skyline { min-width: 0; }
+.arches { position: relative; height: 300px; margin-bottom: 42px; border-bottom: 1.5px solid #fff; }
+#skyline canvas { display: block; width: 100%; height: 100%; touch-action: pan-y pinch-zoom; cursor: pointer; }
+#arch { bottom: 0; left: 50%; scroll-margin-bottom: 120px; }
+#skyline:has(#arch:focus) .arch-reading { outline: 3px solid var(--out); outline-offset: 4px; }
+.arch-peak, .arch-point { position: absolute; pointer-events: none; opacity: 0; transition: opacity .18s; }
+[data-ready] :is(.arch-peak, .arch-point) { opacity: 1; }
+.arch-peak {
+  left: calc(100% * var(--peak)); top: var(--headroom);
+  width: calc(100% * (1 - var(--peak))); color: var(--back); font-size: 14px;
+  display: flex; align-items: center; gap: 10px; transform: translateY(-50%); font-weight: 600;
 }
-.peek b { color: #fff; font-weight: 750; }
-#skyline::after {
-  content: ""; position: absolute; top: calc(100% + 1px); left: calc(100% * var(--at));
-  width: 9px; height: 9px; margin: -4px 0 0 -4.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 14px 2px #cfdcff8c;
+.arch-peak::before { content: ""; width: 14%; border-top: 1px solid currentColor; }
+.arch-point {
+  left: calc(100% * var(--at)); bottom: 1px;
+  height: calc((100% - 1px - var(--headroom)) * var(--level));
+  width: 1px; background: linear-gradient(#fff, #fff3 25%, #fff3 75%, #fff);
 }
-.years { inset: calc(100% + 44px) 0 auto; height: 20px; border-top: 1px solid var(--line); font-size: 13px; color: var(--faint); }
-.years span { position: absolute; left: calc(100% * var(--at)); top: 0; padding: 7px 0 0 6px; border-left: 1px solid var(--faint); }
-.caution { max-width: 48em; margin-top: 1em; font-size: 14px; line-height: 1.45; color: var(--faint); text-wrap: pretty; }
+.arch-peak::after, .arch-point::before, .arch-point::after {
+  content: ""; position: absolute; top: 0; left: 0; transform: translate(-50%, -50%);
+  width: 10px; height: 10px; background: currentColor; border-radius: 50%; border: 2px solid #000;
+  box-shadow: 0 0 0 1.5px currentColor, 0 0 18px currentColor;
+}
+.arch-peak::after { top: 50%; }
+.arch-point::after { top: 100%; width: 8px; height: 8px; border: none; }
+#skyline[data-peak] .arch-point::before { box-shadow: 0 0 0 2px var(--back); }
+.years { position: absolute; inset: 100% 0 auto; font-size: 13px; color: var(--faint); }
+.years span { position: absolute; left: calc(100% * var(--at)); top: 0; padding: 9px 0 0 7px; border-left: 1px solid var(--faint); }
+.arch-summary, .arch-reading { display: flex; align-items: center; gap: 0 1em; flex-wrap: wrap; }
+.arch-summary { justify-content: space-between; border-bottom: 1px solid var(--line); padding-block: 8px; }
+.arch-reading { color: var(--soft); font-size: clamp(15px, 1.2vw, 19px); letter-spacing: -.02em; }
+#arch-mode { font-size: .88em; min-width: 4.4em; }
+#skyline[data-preview] #arch-mode { color: var(--out); }
+.peek { color: #fff; font-size: 1.35em; font-weight: 650; letter-spacing: -.04em; }
+.peek b { color: var(--back); margin-left: .3em; font-weight: 750; }
+#arch-days:hover { text-decoration: underline; text-underline-offset: .2em; }
+.caution { max-width: 72em; margin-top: 1em; font-size: 14px; line-height: 1.5; color: var(--faint); text-wrap: pretty; }
+.caution b { color: var(--soft); font-weight: 550; }
 
 .calendar, .date-control, .chart-legend, .below-chart, .axis { display: flex; align-items: center; }
 .calendar {
   scroll-margin-top: 24px;
   justify-content: space-between;
   gap: 12px 28px;
-  margin-top: clamp(56px, 7vw, 110px);
-  padding: 18px 0;
+  margin-top: clamp(40px, 4vw, 84px);
+  padding: 20px 0;
   border-block: 1px solid var(--line);
 }
 .calendar:focus { outline: none; }
@@ -54,9 +74,12 @@
 .month-label select { position: absolute; width: 100%; height: 100%; inset: 0; opacity: 0; cursor: pointer; }
 .month-label option { background: #fff; color: #000; }
 .month-label option:disabled { color: #666; }
-#funnel { font-size: 16px; text-align: right; letter-spacing: -.015em; line-height: 1.6; color: var(--soft); text-wrap: balance; }
-#funnel span { margin: 0 .4em; color: var(--faint); }
-#funnel b { font-weight: 700; color: #fff; }
+#funnel {
+  display: flex; align-items: center; justify-content: space-between; gap: clamp(14px, 2vw, 40px);
+  font-size: clamp(14px, 1.1vw, 18px); line-height: 1.3; color: var(--soft); letter-spacing: -.015em;
+}
+#funnel b { display: block; font-weight: 750; font-size: 1.42em; color: #fff; letter-spacing: -.04em; }
+#funnel svg { color: var(--faint); }
 
 .chart {
   --mark: var(--back);
@@ -86,8 +109,10 @@
   font-size: 18px; font-weight: 600; letter-spacing: -.03em; color: var(--faint); cursor: pointer; transition: color .15s;
 }
 .clocks label::before { content: ""; width: 10px; height: 10px; margin-right: .7em; border: 1.5px solid; border-radius: 50%; }
+.clocks label::after { content: attr(data-count); margin-left: auto; font-weight: 700; }
 .clocks label:hover { color: #fff; }
 .clocks input:checked + label { color: #fff; }
+.clocks input:checked + label::after { color: var(--mark); }
 .clocks input:checked + label::before { border-color: var(--mark); background: var(--mark); }
 .clocks input:focus + label { outline: 3px solid var(--out); outline-offset: 3px; }
 
@@ -126,6 +151,9 @@
 .below-chart { justify-content: space-between; flex-wrap: wrap; gap: 14px 24px; margin-top: 20px; font-size: 15px; letter-spacing: -.015em; }
 .day-picker, .day-actions { display: flex; align-items: center; }
 .day-picker { width: 100%; gap: 16px; justify-content: space-between; }
+.day-reading { display: flex; flex-wrap: wrap; gap: .15em 1em; align-items: baseline; }
+#day-mode { color: var(--soft); font-size: 14px; min-width: 4.4em; }
+#day-mode[data-preview] { color: var(--out); }
 .day-actions { gap: 8px; }
 #day-result { font-size: clamp(16px, 1.3vw, 21px); font-weight: 600; line-height: 1.35; letter-spacing: -.025em; text-wrap: pretty; }
 #day-result b { color: var(--mark); font-weight: 750; margin-left: .25em; }
@@ -134,6 +162,8 @@
 .chart-legend span::before { content: ""; width: 12px; height: 7px; background: var(--mark); }
 .chart-legend span + span::before { width: 10px; height: 5px; background: #5e6c92; }
 .utc { font-size: 14px; color: var(--faint); }
+.chapter-foot.chart-actions { gap: 0 clamp(18px, 2.2vw, 40px); }
+.chart-actions #compare-month { margin-right: auto; }
 
 #all-months { border-bottom: 1px solid var(--line); font-size: clamp(.875rem, 1.2vw, 1.0625rem); }
 .rate-key { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1em 5%; margin-block: 1em 1.5em; }
@@ -223,11 +253,17 @@
 @media (min-width: 1000px) {
   .months { display: grid; }
   .months > * { grid-area: 1 / 1; }
-  .months .chapter-head { z-index: 1; align-self: start; margin: 0 0 0 31.5%; }
-  #data-heading { font-size: min(7.1vw, 116px); }
-  .months .prose { max-width: none; }
+  .months .chapter-head { z-index: 1; align-self: start; margin: 0 0 0 var(--inset); }
+  #data-heading { font-size: clamp(70px, min(7.1vw, 12svh), 116px); }
+  .months .chapter-head .prose {
+    max-width: none; font-size: clamp(17px, min(1.35vw, 2.1svh), 21px);
+    margin-top: clamp(1em, 100svh - 820px, 1.7em);
+  }
   /* The tallest arch under the copy reaches 39% of the plot. */
-  #skyline { height: clamp(600px, max(min(46.5vw, 810px), 72svh), 860px); }
+  .arches { height: clamp(586px, max(min(48vw, 100svh - 160px), 72svh), 870px); margin-bottom: 36px; }
+  .arch-peak { width: calc(var(--inset) - 100% * var(--peak) - 1em); }
+  .arch-peak::before { width: 100%; }
+  .arch-peak span { display: none; }
   .caution { grid-row: 2; }
 }
 @media (max-width: 1050px) {
@@ -235,35 +271,54 @@
   #funnel { text-align: center; }
   .axis span:not(:nth-child(5n + 5),:first-child,.selected), .axis .adjacent { visibility: hidden; }
 }
+@media screen and (max-width: 1070px) and (scripting: enabled) {
+  .chapter-foot.chart-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 800px) {
   .chart { grid: auto / 1fr; gap: 24px; }
   .clocks { grid-row: auto; margin: 0; }
   .figure { grid-area: auto; }
   .below-chart { gap: 8px 24px; }
   .day-picker { margin-bottom: 8px; }
+  .clocks label::after { margin-left: 0; }
 }
 @media screen and (max-width: 800px) {
   html:not([data-large]) {
     .clocks { grid-template-columns: 1.18fr 1fr .86fr; }
     .clocks label {
-      min-height: 46px; font-size: clamp(13px, 3.8vw, 17px);
-      justify-content: center; letter-spacing: -.02em;
+      min-height: 54px; font-size: clamp(13px, 3.8vw, 17px);
+      justify-content: center; flex-direction: column; letter-spacing: -.02em;
       border-top: none; border-bottom: 2px solid var(--line);
     }
     .clocks input:checked + label { border-color: var(--mark); }
     .clocks input:focus + label { outline-offset: -2px; }
     .clocks label::before { display: none; }
+    .clocks label::after { font-size: 1.1em; }
     .clocks legend { padding: 0; }
   }
 }
+@media screen and (max-width: 720px) {
+  .arch-reading { display: grid; grid-template-columns: 1fr; gap: .1em; }
+  .arch-summary { padding-block: 16px; }
+  #arch-days { align-self: center; }
+  .chapter-foot.chart-actions { grid-template-columns: 1fr 1fr; gap: 0 10px; }
+  .chart-actions :is(#compare-month, [data-method]) { grid-column: 1 / -1; }
+  .chart-actions #compare-month { margin-bottom: 6px; }
+  .day-reading { flex-direction: column; }
+}
 @media (max-width: 600px) {
-  #skyline { height: 250px; }
-  .peek { font-size: 14px; }
+  .arches { height: 250px; }
+  .arch-peak::after, .arch-point::before { width: 7px; height: 7px; }
+  .arch-point::after { width: 6px; height: 6px; }
+  .arch-summary { column-gap: .4em; }
+  #arch-days { font-size: 14px; }
   .calendar { padding-block: 14px 18px; }
   .date-control { width: 100%; justify-content: space-between; }
   .month-label { font-size: clamp(18px, 5.6vw, 23px); min-width: 0; }
-  #funnel { font-size: 15px; line-height: 1.5; }
-  .chart { margin-block: 26px 40px; gap: 20px; }
+  #funnel { width: 100%; font-size: clamp(13px, 3.6vw, 16px); gap: .35em; text-wrap: balance; align-items: start; }
+  #funnel span { flex: 1; }
+  #funnel svg { margin-top: .27em; width: 1em; }
+  .chart { margin-block: 26px 40px; gap: 18px; }
   #chart-rate { font-size: clamp(72px, 22vw, 104px); }
   .figure { --scale-width: 29px; }
   .plot { --plot-height: clamp(170px, 25svh, 250px); }

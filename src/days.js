@@ -13,19 +13,19 @@ export const clocks = {
     label: "Latest decision", color: "#bdc3d0",
     count: () => 0,
     caption: "had a later decision",
-    detail: "After the first decision, this clock moves only on a flip between Helpful and Not Helpful. It skips Needs More Ratings.",
+    detail: "This clock skips Needs More Ratings. After the first decision it moves only on a flip between Helpful and Not Helpful.",
   },
   change: {
     label: "Last change", color: "#ffbd6b",
     count: day => day.laterChange,
     caption: "changed later",
-    detail: "The last switch came after the first Helpful. Under the published rules, those notes must have left Helpful and returned.",
+    detail: "Under X’s published rules, these notes left Helpful and came back. The last change marks the return.",
   },
   score: {
     label: "Last score", color: "#fff",
     count: day => day.bothHelpful,
     caption: "were scored again",
-    detail: "This clock moves at every scoring update, even when the label stays the same. A later score alone tells us nothing about a return.",
+    detail: "Every note was scored again. The status can stay the same, so a later score alone can’t establish a return.",
   },
 };
 

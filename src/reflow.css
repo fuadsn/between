@@ -35,9 +35,12 @@
     .tell b, .sum b { font-size: min(1.5em, 12vw); }
     .months { display: block; }
     .months .chapter-head { margin: 0 0 32px; }
-    #skyline { height: 260px; margin-bottom: 3rem; }
-    .peek { left: 50%; text-align: center; }
-    .years { display: none; }
+    .arches { height: 260px; margin-bottom: 1rem; }
+    .arch-peak span, .years { display: none; }
+    .arch-peak { width: min(14%, 2em); }
+    .arch-peak::before { width: 100%; }
+    .arch-reading { display: grid; }
+    .arch-summary { align-items: start; gap: 1em; }
     .chapter-head .prose, .chart { grid-template-columns: minmax(0, 1fr); gap: 24px; }
     .chapter-head .prose, .ledger, .calendar, .chart { overflow-wrap: anywhere; }
     .story h2, #data-heading, #lab-heading { font-size: min(4rem, 10vw); overflow-wrap: anywhere; }
@@ -46,10 +49,14 @@
     .date-control { width: min(100%, 24rem); justify-content: space-between; }
     .date-control button { flex: none; }
     .month-label { min-width: 0; text-align: center; }
-    #funnel { text-align: center; }
+    #funnel { flex-direction: column; align-items: center; gap: .25em; text-align: center; }
+    #funnel svg { margin: 0; transform: rotate(90deg); }
+    .chapter-foot.chart-actions { display: flex; }
     .figure { grid-area: auto; --scale-width: max(56px, 2.2rem); }
     #chart-rate { font-size: min(4rem, calc(23vw / var(--text-scale))); line-height: 1; }
     .clocks { margin: 0; }
+    .clocks label { flex-wrap: wrap; }
+    .clocks label::after { margin-left: auto; }
     .axis span:not(:nth-child(5n),:first-child,.selected), .axis .adjacent { visibility: hidden; }
     .axis span:first-child { justify-content: flex-start; }
     .axis span:last-child { justify-content: flex-end; }

@@ -227,12 +227,15 @@ test("hovering previews a day without selecting it; clicking or dragging does", 
   for (const day of [3, 20]) {
     await page.mouse.move(...await column(page, day));
     await expectDay(page, day);
+    await expect(page.locator("#day-mode")).toHaveText("Preview");
+    await expect(page.locator("#arch-days")).toHaveAttribute("href", "#data/2024-12/change/12");
     expect(await hashOf(page)).toBe(hash);
   }
   await page.setViewportSize({ width: 1300, height: 900 });
   expect(await hashOf(page)).toBe(hash);
   await page.mouse.move(2, 2);
   await expectView(page, "2024-12", "score", 12);
+  await expect(page.locator("#day-mode")).toHaveText("Selected");
 
   // A key moves on from the selection, wherever the mouse is resting.
   await page.mouse.move(...await column(page, 25));
@@ -245,6 +248,8 @@ test("hovering previews a day without selecting it; clicking or dragging does", 
   await page.mouse.down();
   await page.mouse.up();
   await expect.poll(() => hashOf(page)).toBe("#data/2024-12/score/20");
+  await expect(page.locator("#day-mode")).toHaveText("Selected");
+  await expect(page.locator("#arch-days")).toHaveAttribute("href", "#data/2024-12/change/20");
   await page.mouse.down();
   await page.mouse.move(...await column(page, 24), { steps: 4 });
   await page.mouse.up();

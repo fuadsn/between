@@ -118,7 +118,7 @@ function revealControl({ target }) {
     const dialog = target.closest("dialog");
     const header = dialog?.querySelector("header").getBoundingClientRect().bottom ?? 0;
     const group = target.closest(".clocks, [role=radiogroup], .plot, .zip-actions label") ?? target;
-    const reading = target.id === "day" ? get("day-result") : target.id === "arch" ? get("skyline").querySelector(".peek")
+    const reading = target.id === "day" ? get("day-result") : target.id === "arch" ? get("arch-count")
       : target.name === "extra" ? document.querySelector(".experiment-result")
       : group.id === "replay-steps" ? get("verdict") : group;
     let top = group.getBoundingClientRect().top - header - 8;

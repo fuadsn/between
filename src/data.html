@@ -2,19 +2,31 @@
   <div class="frame">
     <div class="months">
       <div class="chapter-head">
+        <p class="peak-label">Highest return share in 28 months</p>
         <h2 id="data-heading">December 2024:<br><span class="back">44.8%</span> returned.</h2>
         <div class="prose">
-          <p>Of 9,213 December notes with Helpful at both ends, <b>4,129</b> show a later change. Under X’s rules, that implies a return. It’s the highest share in 28 months. Overall: <b>34,385</b> of 202,709 (17.0%).</p>
-          <p>Of notes first rated Helpful, 75.8% ended Helpful in <a class="text-link" data-month="2024-09" href="#data/2024-09">September</a> and 75.4% in <a class="text-link" data-month="2024-12" href="#data/2024-12">December</a>. Within those groups, the share that returned more than doubled. <a class="text-link" href="#compare/2024-09/2024-12">Compare the months.</a></p>
+          <p>Of 9,213 December notes with Helpful at both ends, <b>4,129</b> changed status later. Under X’s rules, that implies a return.</p>
+          <p>Of notes first rated Helpful, 75.8% ended Helpful in <a class="text-link" data-month="2024-09" href="#data/2024-09">September</a> and 75.4% in <a class="text-link" data-month="2024-12" href="#data/2024-12">December</a>. Within those groups, the return share more than doubled. <a class="text-link" href="#compare/2024-09/2024-12">Compare months.</a></p>
         </div>
       </div>
       <div id="skyline">
-        <canvas aria-hidden="true"></canvas>
-        <input class="visually-hidden" id="arch" type="range" min="0" max="27" value="1" aria-label="Month written and share with a later change" aria-describedby="arch-note">
-        <p class="peek" aria-hidden="true"></p>
-        <p class="years" aria-hidden="true"><span style="--at:0">2024</span><span style="--at:.17857">2025</span><span style="--at:.60714">2026</span></p>
+        <div class="arches">
+          <canvas aria-hidden="true"></canvas>
+          <input class="visually-hidden" id="arch" type="range" min="0" max="27" value="1" aria-label="Month written and share with a later change" aria-describedby="arch-note">
+          <p class="arch-peak" aria-hidden="true"><span></span></p>
+          <i class="arch-point" aria-hidden="true"></i>
+          <p class="years" aria-hidden="true"><span style="--at:0">2024</span><span style="--at:.17857">2025</span><span style="--at:.60714">2026</span></p>
+        </div>
+        <div class="arch-summary">
+          <div class="arch-reading" aria-hidden="true">
+            <span id="arch-mode"></span>
+            <p class="peek"></p>
+            <span id="arch-count"></span>
+          </div>
+          <a id="arch-days" class="inline-link" href="#data/2024-09">View by day <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
       </div>
-      <p class="caution" id="arch-note"><span>Pick an arch to explore a month. Its height shows the share of notes with Helpful at both ends that changed status in between. </span>Newer notes had less time to change. The file can’t tell us why the rates differ.</p>
+      <p class="caution" id="arch-note"><span>Pick a month. A taller arch means a higher return share. </span>Across all 28 months, <b>34,385 of 202,709 (17.0%)</b> notes with Helpful at both ends show a later change. Newer notes had less time to change. The file can’t tell us why the rates differ.</p>
     </div>
     <div class="calendar" id="calendar" role="group" aria-labelledby="month-label" aria-describedby="funnel" tabindex="-1">
       <div class="date-control">
@@ -26,16 +38,22 @@
         </label>
         <button class="ring" id="next-month" type="button" aria-label="Next creation month"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
       </div>
-      <p id="funnel"><b>79,412</b> written <span>→</span> <b>8,367</b> first rated Helpful <span>→</span> <b>6,345</b> also Helpful in the export</p>
+      <p id="funnel">
+        <span><b>79,412</b> notes written</span>
+        <svg aria-hidden="true"><use href="#arrow"/></svg>
+        <span><b>8,367</b> first rated Helpful</span>
+        <svg aria-hidden="true"><use href="#arrow"/></svg>
+        <span><b>6,345</b> Helpful at both ends</span>
+      </p>
     </div>
     <div class="chart" data-clock="change">
       <div class="result" role="status" aria-atomic="true">
         <strong id="chart-rate">21.0%</strong>
         <p class="fraction"><span id="chart-current">1,332</span> of <span id="chart-total">6,345</span> <span id="clock-caption">changed later</span>.</p>
-        <p id="clock-note">The last switch came after the first Helpful. Under the published rules, those notes must have left Helpful and returned.</p>
+        <p id="clock-note">Under X’s published rules, these notes left Helpful and came back. The last change marks the return.</p>
       </div>
       <fieldset class="clocks">
-        <legend>Compare first Helpful with</legend>
+        <legend>Notes with a time after first Helpful</legend>
         <input type="radio" name="clock" class="visually-hidden" id="clock-latest" value="latest">
         <label for="clock-latest">Latest decision</label>
         <input type="radio" name="clock" class="visually-hidden" id="clock-change" value="change" checked>
@@ -52,24 +70,27 @@
         <div class="axis" aria-hidden="true"></div>
         <div class="below-chart">
           <div class="day-picker">
-            <span id="day-result"></span>
+            <div class="day-reading">
+              <span id="day-mode" aria-hidden="true"></span>
+              <span id="day-result"></span>
+            </div>
             <div class="day-actions">
               <button class="ring" id="prev-day" type="button" aria-label="Previous day"><svg aria-hidden="true" class="left"><use href="#arrow"/></svg></button>
               <button class="ring" id="next-day" type="button" aria-label="Next day"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
             </div>
           </div>
           <p class="chart-legend" aria-hidden="true"><span>Later than first Helpful</span><span>Same time</span></p>
-          <p class="utc">One mark is one note, on the day it was written (UTC).</p>
+          <p class="utc">One mark per note, grouped by day written (UTC).</p>
         </div>
       </div>
     </div>
     <a class="print-link" id="print-data" href="#data"></a>
-    <div class="chapter-foot">
+    <div class="chapter-foot chart-actions">
       <a class="inline-link" id="compare-month" href="#compare/2024-09/2024-12"><span>Compare with Dec 2024</span> <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
       <button class="inline-link" type="button" data-share="data"><svg aria-hidden="true"><use href="#copy"/></svg><span aria-live="polite">Copy chart link</span></button>
-      <button class="inline-link" type="button" id="save-day"><svg aria-hidden="true"><use href="#download-icon"/></svg><span aria-live="polite">Save daily chart as PNG</span></button>
-      <button class="inline-link" type="button" id="download"><svg aria-hidden="true"><use href="#download-icon"/></svg>Monthly CSV</button>
-      <button class="inline-link" type="button" id="download-days"><svg aria-hidden="true"><use href="#download-icon"/></svg>Daily CSV</button>
+      <button class="inline-link" type="button" id="save-day" aria-description="Save the selected month, clock and day as an image."><svg aria-hidden="true"><use href="#download-icon"/></svg><span aria-live="polite">Chart PNG</span></button>
+      <button class="inline-link" type="button" id="download" aria-description="Download counts for all 28 months."><svg aria-hidden="true"><use href="#download-icon"/></svg>Monthly CSV</button>
+      <button class="inline-link" type="button" id="download-days" aria-description="Download counts for all 852 days."><svg aria-hidden="true"><use href="#download-icon"/></svg>Daily CSV</button>
       <button class="inline-link" type="button" data-method aria-haspopup="dialog">Check the source <svg aria-hidden="true"><use href="#plus"/></svg></button>
     </div>
     <section id="compare" aria-labelledby="compare-heading" tabindex="-1">

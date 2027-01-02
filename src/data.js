@@ -93,6 +93,8 @@ export function bindData(edited) {
   const earlier = get("prev-day");
   const later = get("next-day");
   const result = get("day-result");
+  const mode = get("day-mode");
+  const byDay = get("arch-days");
   const fieldset = document.querySelector(".clocks");
   const axis = document.querySelector(".axis");
   const plotBox = canvas.parentElement;
@@ -116,6 +118,9 @@ export function bindData(edited) {
       }
     }
     const { when, count, share } = dayReading(current.month, d, clock);
+    const preview = d.day !== selected;
+    mode.textContent = preview ? "Preview" : "Selected";
+    mode.toggleAttribute("data-preview", preview);
     const line = `${when} · ${count}`;
     const rate = document.createElement("b");
     rate.textContent = share;
@@ -123,6 +128,9 @@ export function bindData(edited) {
     day.setAttribute("aria-valuetext", `${line}, ${share}`);
     earlier.disabled = selected === 1;
     later.disabled = selected === current.days.length;
+    // Arches always describe returns, even when the reader is inspecting
+    // another clock below. Their link keeps the selected day, never a hover.
+    if (!preview) byDay.href = writeLink({ section: "data", month: current.month, day: selected });
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => plot(canvas, current.days, clock, d.day));
   }
@@ -154,6 +162,7 @@ export function bindData(edited) {
     next.disabled = index === months.length - 1;
     if ((focus === prev || focus === next) && focus.disabled) month.focus({ preventScroll: true });
     get("month-label").textContent = monthName(key);
+    byDay.setAttribute("aria-label", `View by day: ${monthName(key)} returns`);
     const compare = get("compare-month");
     const right = key === "2024-09" ? "2024-12" : "2024-09";
     compare.href = writeLink({ section: "compare", left: key, right });
@@ -163,6 +172,12 @@ export function bindData(edited) {
     total.textContent = number(current.total);
     first.textContent = number(current.firstHelpful);
     both.textContent = number(current.bothHelpful);
+    for (const input of fieldset.querySelectorAll("input")) {
+      const reading = clocks[input.value];
+      const count = number(reading.count(current));
+      input.labels[0].dataset.count = count;
+      input.setAttribute("aria-label", `${reading.label}: ${count} of ${number(current.bothHelpful)}`);
+    }
     const days = current.days.length;
     day.max = days;
     day.value = selected = Math.min(selected, days);

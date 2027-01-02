@@ -102,7 +102,11 @@ nav :is(a, button):hover { text-decoration: underline; text-underline-offset: .3
 .inline-link svg { width: 1.16em; }
 .inline-link:hover { text-decoration: underline; text-underline-offset: .25em; }
 .text-link, footer span a, .prose a { text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: 1px; }
-.chapter { padding-block: clamp(80px, 11vw, 190px) clamp(24px, 4vw, 64px); }
+.chapter {
+  --space: clamp(80px, 11vw, 190px);
+  padding-block: var(--space) clamp(24px, 4vw, 64px);
+  scroll-margin-top: calc(clamp(24px, 4svh, 56px) - var(--space));
+}
 .chapter h2 { font-size: clamp(46px, 7.4vw, 118px); font-weight: 850; line-height: .98; letter-spacing: -.042em; word-spacing: .04em; text-wrap: balance; }
 .chapter h3, #method h3 { font-weight: 750; line-height: 1.05; letter-spacing: -.045em; }
 .chapter-head { margin-bottom: clamp(40px, 5vw, 84px); }

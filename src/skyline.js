@@ -1,4 +1,5 @@
 import { random } from "./threads.js";
+import { number, percent } from "./months.js";
 
 // One arch per month, as tall as the share of its notes that left Helpful and
 // came back. The canvas is a picture of the month table, and a second way to
@@ -43,19 +44,28 @@ export function bindSkyline(months, { name, pick }) {
   const control = get("arch");
   const canvas = box.querySelector("canvas");
   const label = box.querySelector(".peek");
-  const highest = Math.max(...months.map(m => m.laterChange / m.bothHelpful));
+  const rates = months.map(m => m.laterChange / m.bothHelpful);
+  const highest = Math.max(...rates);
+  const peak = rates.indexOf(highest);
   const art = document.createElement("canvas");
   const context = canvas.getContext("2d");
   if (!context || !art.getContext("2d")) return null;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let selected = 0, pointed = -1, active, frame, began = 0, seen = false;
-  const shareOf = m => `${(m.laterChange / m.bothHelpful * 100).toFixed(1)}%`;
+  const shareOf = m => percent(m.laterChange, m.bothHelpful);
+  const countOf = m => `${number(m.laterChange)} of ${number(m.bothHelpful)}`;
+  const center = i => (i + .5) / months.length;
+  // Keep the fixed high point tied to the headline while the reader
+  // moves the white marker. Both follow the canvas's actual scale.
+  box.style.setProperty("--peak", center(peak));
+  box.style.setProperty("--headroom", `${HEADROOM}px`);
+  box.querySelector(".arch-peak span").textContent = `${name(months[peak].month)} · ${shareOf(months[peak])}`;
 
   function draw(now) {
     frame = 0;
     const { width, height } = canvas, cell = width / months.length;
     context.clearRect(0, 0, width, height);
-    if (!seen || !width) return;
+    if (!seen || !width || !height) return;
     let growing = false;
     months.forEach((_, i) => {
       const t = reduced.matches ? 1 : Math.min(1, Math.max(0, (now - began - i * 24) / 800));
@@ -65,6 +75,7 @@ export function bindSkyline(months, { name, pick }) {
       context.globalAlpha = pointed < 0 || pointed === i ? 1 : .34;
       context.drawImage(art, cell * i, 0, cell, height, cell * i, height * (1 - grown), cell, height * grown);
     });
+    box.toggleAttribute("data-ready", !growing);
     if (growing) refresh();
   }
   function refresh() {
@@ -72,11 +83,17 @@ export function bindSkyline(months, { name, pick }) {
   }
   function describe() {
     const i = pointed < 0 ? selected : pointed;
-    const { month } = months[i];
+    const row = months[i];
     const share = document.createElement("b");
-    share.textContent = shareOf(months[i]);
-    label.replaceChildren(`${name(month)} `, share);
-    box.style.setProperty("--at", (i + .5) / months.length);
+    share.textContent = shareOf(row);
+    label.replaceChildren(`${name(row.month)} `, share);
+    const preview = i !== selected;
+    get("arch-mode").textContent = preview ? "Preview" : "Selected";
+    get("arch-count").textContent = countOf(row);
+    box.toggleAttribute("data-preview", preview);
+    box.toggleAttribute("data-peak", i === peak);
+    box.style.setProperty("--at", center(i));
+    box.style.setProperty("--level", rates[i] / highest);
     refresh();
   }
   function point(event) {
@@ -98,7 +115,14 @@ export function bindSkyline(months, { name, pick }) {
   // The range is the keyboard and assistive-technology equivalent of the
   // canvas. Hover previews never change its value; release commits a pick.
   control.max = months.length - 1;
-  control.onfocus = control.onkeydown = release;
+  control.onfocus = release;
+  control.onkeydown = event => {
+    release();
+    if (event.key === "Enter" && !event.repeat) {
+      event.preventDefault();
+      get("arch-days").click();
+    }
+  };
   control.oninput = () => pick(months[control.valueAsNumber].month);
   canvas.onpointermove = point;
   canvas.onpointerdown = event => {
@@ -161,7 +185,7 @@ export function bindSkyline(months, { name, pick }) {
     select(month) {
       selected = months.findIndex(m => m.month === month);
       control.value = selected;
-      control.setAttribute("aria-valuetext", `${name(month)}, ${shareOf(months[selected])} with a later change`);
+      control.setAttribute("aria-valuetext", `${name(month)}, ${shareOf(months[selected])} with a later change, ${countOf(months[selected])}`);
       pointed = -1;
       describe();
     },
