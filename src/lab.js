@@ -14,7 +14,18 @@ function element(tag, text) {
   return el;
 }
 
-function renderFields({ first, second, changed, verdict, detail }) {
+// The ledger is below the editor on a phone. Keep the particular difference,
+// or the return counts that a match can hide, next to the editable histories.
+function summary({ first, second, changed, steps }) {
+  if (!changed.length) return `A: ${trips(steps[0].length)} · B: ${trips(steps[1].length)}`;
+  const [key] = changed;
+  if (changed.length > 1) return `${labels[key].replace(/ at$/, " time")} and ${changed.length - 1} more`;
+  const label = labels[key].replace(/ at$/, "");
+  return `${label} · A: ${fieldValue(first[key])} · B: ${fieldValue(second[key])}`;
+}
+
+function renderFields(comparison, rewound, step) {
+  const { first, second, changed, verdict, detail } = comparison;
   get("fields").replaceChildren(...Object.keys(labels).map(key => {
     const row = document.createElement("div");
     row.append(element("dt", labels[key]));
@@ -30,17 +41,21 @@ function renderFields({ first, second, changed, verdict, detail }) {
   get("match-detail").textContent = detail;
   get("verdict").toggleAttribute("data-different", changed.length > 0);
   const shortcut = get("view-fields");
-  shortcut.querySelector("strong").textContent = verdict;
+  shortcut.querySelector("strong").textContent = rewound ? `Step ${step} · ${verdict}` : verdict;
+  shortcut.querySelector("small").textContent = summary(comparison);
   shortcut.toggleAttribute("data-different", changed.length > 0);
 }
 
 // Keep the radios in place while moving through a history, including when
 // an arrow key changes which one has focus. The letters also give readers
 // on a small screen a view of both histories alongside the saved fields.
-function showReplay(a, b, step, returnsAt) {
+function showReplay(a, b, step, comparison) {
   const rail = get("replay-steps");
   get("replay").hidden = a.length === 1;
   get("after-step").textContent = `After step ${step} of ${a.length}`;
+  const advance = get("advance-replay");
+  advance.querySelector("span").textContent = step === a.length ? "Replay" : "Next";
+  advance.setAttribute("aria-label", step === a.length ? "Replay from step 1" : `Next: step ${step + 1} of ${a.length}`);
   while (rail.childElementCount > a.length) rail.lastChild.remove();
   for (let i = 0; i < a.length; i++) {
     const n = i + 1;
@@ -50,19 +65,26 @@ function showReplay(a, b, step, returnsAt) {
       input.name = "replay";
       input.type = "radio";
       input.value = n;
-      label.append(input, element("b", n), element("i", ""), element("i", ""));
+      const mark = document.createElement("span");
+      mark.className = "field-mark";
+      label.append(input, element("b", n), element("i", ""), element("i", ""), mark);
       rail.append(label);
     }
     const label = rail.children[i];
     const input = label.firstChild;
     input.checked = n === step;
     input.setAttribute("aria-label", `Step ${n} of ${a.length}. A: ${status[a[i]]}. B: ${status[b[i]]}.`);
+    // Equal scores can still leave different timestamps. Each mark compares
+    // the seven saved fields at that step, independently of the selection.
+    const reading = n === step ? comparison : compareAt(a, b, n);
+    input.setAttribute("aria-description", reading.verdict);
+    label.lastChild.toggleAttribute("data-different", reading.changed.length > 0);
     label.toggleAttribute("data-future", n > step);
     for (const [row, letter] of [a[i], b[i]].entries()) {
       const node = label.children[row + 2];
       node.textContent = letter;
       node.dataset.status = letter;
-      node.toggleAttribute("data-return", returnsAt[row].includes(n));
+      node.toggleAttribute("data-return", comparison.steps[row].includes(n));
     }
   }
 }
@@ -322,9 +344,8 @@ export function bindLab(edited) {
     const comparison = compareAt(a, b, step);
     showTrace("A", a, comparison.steps[0], step, changeScore("a"));
     showTrace("B", b, comparison.steps[1], step, changeScore("b"));
-    showReplay(a, b, step, comparison.steps);
-    renderFields(comparison);
-    if (rewound) get("view-fields").querySelector("strong").textContent = `Step ${step} · ${comparison.verdict}`;
+    showReplay(a, b, step, comparison);
+    renderFields(comparison, rewound, step);
     get("keep-later").hidden = !rewound;
     const { paths } = compare(a.slice(0, step), b.slice(0, step), changed);
     const action = rewound ? {
@@ -336,9 +357,20 @@ export function bindLab(edited) {
     control.onclick = () => edit(a, action.trace);
     document.querySelector("#trace-b .steps").children[1]?.toggleAttribute("data-try", !!action.mark);
   }
-  get("replay-steps").onchange = event => {
+  function replay(target, step) {
+    // An edit hint can wrap or the ninth step can reveal the map link above
+    // the ledger. Keep the control under the reader's finger as they advance.
+    const { top, bottom } = target.getBoundingClientRect();
     const { a, b } = state();
-    edit(a, b, Number(event.target.value));
+    edit(a, b, step);
+    if (top >= innerHeight || bottom < 0) return;
+    const shift = target.getBoundingClientRect().top - top;
+    if (Math.abs(shift) > 1) scrollBy({ top: shift, behavior: "instant" });
+  }
+  get("replay-steps").onchange = event => replay(event.target, Number(event.target.value));
+  get("advance-replay").onclick = event => {
+    const { a, step } = state();
+    replay(event.currentTarget, step === a.length ? 1 : step + 1);
   };
   get("edit-histories").onclick = () => {
     const current = get("trace-a").querySelectorAll("input:checked")[state().step - 1];

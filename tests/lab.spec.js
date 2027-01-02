@@ -95,6 +95,70 @@ test("rewinding exposes the overwritten change time without truncating either ed
   await expectMatch(page);
 });
 
+test("the replay marks compare all seven fields at each step, including after edits", async ({ page }) => {
+  const replay = page.locator("#replay-steps");
+  const differences = () => replay.locator("label:has(.field-mark[data-different]) b");
+  await expect(differences()).toHaveText(["2", "3"]);
+  await expect(replay.locator('[value="2"]')).toHaveAccessibleDescription("Two fields differ.");
+  // A and B are both Helpful at step 3, but their change times still differ.
+  await expect(replay.locator('[value="3"]')).toHaveAccessibleDescription("One field differs.");
+  await expect(replay.locator('[value="4"]')).toHaveAccessibleDescription("All seven fields match.");
+  await choose(page, "B", 2, "N");
+  await expect(differences()).toHaveText(["2", "3", "4", "5"]);
+  await replay.locator('[value="3"]').check();
+  await expect(differences()).toHaveText(["2", "3", "4", "5"]);
+  await expect(replay.locator("label[data-future] [data-return]")).toHaveCount(0);
+  await expect(replay.locator(':checked')).toHaveAccessibleDescription("Two fields differ.");
+  await choose(page, "B", 2, "H");
+  await expect(differences()).toHaveCount(0);
+  await expect(replay.locator(":checked")).toHaveValue("3");
+  await expect(page).toHaveURL(index.href + "#lab/HHHRH/HHHRH/3");
+});
+
+test("Next and Replay keep the reading in view and the same keyboard target on a small phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  const url = index.href + "#lab/HHHRH/HRHRH";
+  await page.goto(`${url}/3`);
+  await expect(page.locator("#saved-heading")).toBeFocused();
+  const advance = page.locator("#advance-replay");
+  await advance.focus();
+  const initial = await advance.boundingBox();
+  for (const n of [4, 5, 1, 2, 3]) {
+    await expect(advance).toHaveAccessibleName(n === 1 ? "Replay from step 1" : `Next: step ${n} of 5`);
+    await page.keyboard.press("Enter");
+    await expect(advance).toBeFocused();
+    await expect(page).toHaveURL(n === 5 ? url : `${url}/${n}`);
+    await expect(page.locator("#replay-steps :checked")).toHaveValue(`${n}`);
+    await expect(page.locator("#match-detail")).toBeInViewport({ ratio: .99 });
+    expect((await advance.boundingBox()).y).toBeCloseTo(initial.y, 0);
+  }
+  await expectRows(page, "HHHRH", "HRHRH");
+  await expect(field(page, "Last change at")).toHaveText(["A: Step 1", "B: Step 3"]);
+  await expect(page.locator("#view-fields small")).toHaveText("Last change · A: Step 1 · B: Step 3");
+});
+
+test.describe("touch replay", () => {
+  test.use({ viewport: { width: 320, height: 480 }, hasTouch: true });
+
+  test("tapping the same spot still advances when a hint wraps or the map link appears", async ({ page }) => {
+    for (const [pair, start, steps] of [["HRH/RNR", 1, [2, 3, 1]], ["HNRNRNRNH/HNHNHNHNH", 8, [9, 1, 2]]]) {
+      const url = index.href + "#lab/" + pair;
+      await page.goto(`${url}/${start}`);
+      await expect(page.locator("#saved-heading")).toBeFocused();
+      await expect(page.locator("#replay-steps :checked")).toHaveValue(`${start}`);
+      const button = page.locator("#advance-replay");
+      const { x, y, width, height } = await button.boundingBox();
+      expect(height).toBeGreaterThanOrEqual(44);
+      for (const n of steps) {
+        await page.touchscreen.tap(x + width / 2, y + height / 2);
+        await expect(page.locator("#replay-steps :checked")).toHaveValue(`${n}`);
+        await expect(page).toHaveURL(n === pair.indexOf("/") ? url : `${url}/${n}`);
+        expect(Math.abs((await button.boundingBox()).y - y)).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+});
+
 test("editing or matching a prefix preserves both later scores; editing ahead advances to that score", async ({ page }) => {
   await page.goto(index.href + "#lab/HHHRH/HRHRH/3");
   await expect(page.locator("#lab")).toHaveAttribute("data-step", "3");
@@ -159,6 +223,8 @@ test("an empty decision in a replay stays empty even when the next score will be
   await page.goto(index.href + "#lab/R/N");
   await expect(page.locator("#replay")).toBeHidden();
   await expect(page.locator("#replay-steps input")).toHaveCount(1);
+  await expect(page.locator("#advance-replay")).toBeHidden();
+  await expect(page.locator("#after-step")).toBeHidden();
   await page.locator("#reset").click();
   await expect(page.locator("#replay-steps input")).toHaveCount(5);
 });
@@ -216,8 +282,10 @@ test("a phone shows the verdict next to edits and leads to the saved values", as
   const shortcut = page.locator("#view-fields");
   await expect(shortcut).toBeVisible();
   await expect(shortcut).toContainText("All seven fields match.");
+  await expect(shortcut.locator("small")).toHaveText("A: 1 return · B: 2 returns");
   await choose(page, "B", 2, "N");
   await expect(shortcut).toContainText("One field differs.");
+  await expect(shortcut.locator("small")).toHaveText("Latest decision · A: Step 1 · B: Step 3");
   await expect(page.locator("#lab-hint")).toContainText("step 1 in A, step 3 in B");
   const url = page.url();
   await shortcut.press("Enter");

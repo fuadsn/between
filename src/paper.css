@@ -21,7 +21,7 @@
     button:not(.text-link, #alternatives *), #skyline, #arch-note span,
     .month-label svg, .clocks input:not(:checked) + label, .clocks label::before,
     .lab-actions, #lab-hint, #map-history, .edit-hint, .subtext, .chapter-foot, .share-fallback, footer .brand,
-    #replay-example, #replay-why, #replay-help, .replay-rail, .levels.replay-legend, #lab:not([data-rewound]) #replay,
+    #replay-example, #replay-why, #replay, #lab:not([data-rewound]) .replay-position,
     #saved-heading::before,
     .foldout:not([open]), #all-months summary, #pages, .steps label::before,
     .steps label::after, summary::after { display: none; }
@@ -173,7 +173,7 @@
     .steps [value=N]:checked + b { border-width: 3px; }
     .steps [data-future] input[value]:checked + b { background: white; color: var(--faint); }
     .steps [data-now] span { color: var(--back); text-decoration: underline; }
-    #replay, .replay-position { margin-top: 2mm; }
+    .replay-position { margin-top: 2mm; }
     [data-rewound] :is(#example-title, #custom-title) { display: none; }
     [data-rewound] #replay-title { display: inline; }
     [data-rewound] .return-key::after { content: " Dashed steps come later."; }

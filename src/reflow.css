@@ -107,7 +107,7 @@
     .ledger .different { display: flex; }
     .replay-key { display: none; }
     #replay-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(50px, 1.7rem), 1fr)); gap: .35rem; }
-    #replay-steps :checked + b { width: max(44px, 1.5rem); line-height: max(44px, 1.5rem); margin: 0; }
+    #replay-steps b, #replay-steps :checked + b { width: max(44px, 1.5rem); line-height: max(44px, 1.5rem); text-align: center; margin: 0; }
     #replay-steps label { padding-block: .25rem; }
     #replay-steps i::before { content: "A "; color: var(--soft); }
     #replay-steps i + i::before { content: "B "; }

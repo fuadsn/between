@@ -12,8 +12,8 @@
         <span id="replay-title">What changed <span class="back">so far?</span></span>
       </h2>
       <div class="prose">
-        <p>Two invented histories can have different numbers of returns and still match on all seven fields we checked. <a class="text-link" id="replay-example" href="#lab/HHHRH/HRHRH/3">Rewind to step 3</a><span id="replay-why"> to catch the difference.</span></p>
-        <p>Both notes start in Needs More Ratings. Each step is a scoring run. <span class="return-key">Gold marks returns to Helpful.</span> <span class="edit-hint">Pick a dot or use the arrow keys to change a status.</span></p>
+        <p>Two invented histories can show different numbers of returns and still match on all seven fields. <a class="text-link" id="replay-example" href="#lab/HHHRH/HRHRH/3">Rewind to step 3</a><span id="replay-why">, then see what step 4 erases.</span></p>
+        <p>Both start in Needs More Ratings. Each step is one score. <span class="return-key">Gold marks returns to Helpful.</span> <span class="edit-hint">Pick a dot or use the arrow keys to edit a score.</span></p>
       </div>
     </div>
     <noscript>
@@ -46,6 +46,7 @@
         </div>
         <button id="view-fields" type="button" aria-controls="fields">
           <strong></strong><span>See fields <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></span>
+          <small></small>
         </button>
         <div class="lab-actions">
           <button class="primary" type="button" id="try-control"><span>Try Not Helpful</span><svg aria-hidden="true"><use href="#arrow"/></svg></button>
@@ -58,16 +59,22 @@
         <div class="ledger">
           <h3 id="saved-heading" tabindex="-1">What the file saves</h3>
           <div id="replay">
-            <p id="replay-help">Pick a step in these invented histories.</p>
+            <p id="replay-help">Replay two invented histories.</p>
             <div class="replay-rail">
-              <span class="replay-key" aria-hidden="true"><b>#</b><i>A</i><i>B</i></span>
+              <span class="replay-key" aria-hidden="true"><b>#</b><i>A</i><i>B</i><span></span></span>
               <div id="replay-steps" role="radiogroup" aria-label="Read both records after a scoring step" aria-describedby="replay-help"></div>
             </div>
+            <p class="field-key" aria-hidden="true">Saved fields <span><i class="field-mark"></i> match</span> <span><i class="field-mark" data-different></i> differ</span></p>
             <div class="levels replay-legend" aria-hidden="true"><i>Helpful</i><i>Needs More Ratings</i><i>Not Helpful</i></div>
-            <div class="replay-position">
-              <p id="after-step"></p>
-              <button type="button" id="edit-histories" class="inline-link">Edit histories <svg class="up" aria-hidden="true"><use href="#arrow"/></svg></button>
-            </div>
+          </div>
+          <div class="replay-position">
+            <p id="after-step"></p>
+            <button type="button" id="edit-histories" class="inline-link" aria-label="Edit histories">Edit <svg class="up" aria-hidden="true"><use href="#arrow"/></svg></button>
+            <button type="button" id="advance-replay" class="inline-link" aria-controls="fields verdict">
+              <span>Replay</span>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 .5 6M4 4v6h6"/></svg>
+              <svg aria-hidden="true"><use href="#arrow"/></svg>
+            </button>
           </div>
           <div id="verdict" role="status" aria-atomic="true">
             <strong id="match-title"></strong>

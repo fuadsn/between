@@ -10,7 +10,7 @@
   grid-template-columns: minmax(0, 1.55fr) minmax(360px, 1fr);
   align-items: start;
   gap: clamp(48px, 6.5vw, 110px);
-  padding-bottom: clamp(56px, 7vw, 110px);
+  padding-bottom: clamp(40px, 4.5vw, 74px);
 }
 .editor-heading, .length-control, .trace p, .lab-actions, .ledger dl div, #pages, #alternatives button, .scrub {
   display: flex;
@@ -104,10 +104,16 @@
 .ledger { padding: clamp(24px, 2.4vw, 40px); border-radius: 20px; background: var(--lift); }
 #replay { margin-top: 10px; }
 #replay-help, #after-step { color: var(--soft); font-size: 15px; letter-spacing: -.01em; }
-.replay-position { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; align-items: center; margin-top: 12px; }
-#after-step { font-weight: 600; }
+.replay-position { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: center; margin-top: 6px; }
+.replay-position button.inline-link { gap: .3em; font-size: 14px; }
+#after-step { margin-right: auto; font-weight: 600; }
+#advance-replay { min-width: 5em; justify-content: flex-end; font-weight: 700; }
+[data-rewound] #advance-replay svg:first-of-type, #lab:not([data-rewound]) #advance-replay svg:last-of-type,
+#replay[hidden] + .replay-position :is(#after-step, #advance-replay) { display: none; }
 .replay-rail { display: flex; gap: 8px; margin-top: 10px; }
-.replay-key, #replay-steps label { display: grid; align-items: center; justify-items: center; gap: 2px; padding-bottom: 8px; }
+.replay-key, #replay-steps label {
+  display: grid; grid-template-rows: auto auto auto 22px; place-items: center; gap: 2px; padding-bottom: 4px;
+}
 .replay-key { color: var(--soft); }
 #replay-steps { display: flex; flex: 1; min-width: 0; }
 #replay-steps label { position: relative; flex: 1; border-radius: 8px; cursor: pointer; }
@@ -119,14 +125,26 @@
 .replay-rail i { font: 500 15px/1.2 var(--mono); }
 .replay-rail [data-status=R] { color: var(--out); }
 .replay-rail [data-status=N] { color: var(--not); }
-.replay-rail [data-return] { color: var(--back); }
+.replay-rail [data-return] { color: var(--back); text-decoration: underline; text-underline-offset: .14em; }
 .replay-rail [data-future] i { color: var(--faint); }
 #replay-steps :checked + b { color: #000; background: #fff; width: 22px; line-height: 22px; text-align: center; border-radius: 50%; margin: 6px 0; }
-#verdict { min-height: 128px; padding-block: 12px 22px; }
-#verdict strong { display: block; font-size: clamp(30px, 3vw, 46px); font-weight: 850; line-height: .98; letter-spacing: -.045em; text-wrap: balance; }
+.field-key, .field-key span { display: flex; align-items: center; flex-wrap: wrap; }
+.field-key { gap: 4px 1.15em; margin-top: 10px; color: var(--soft); font-size: 14px; }
+.field-key span { gap: .45em; }
+.field-mark {
+  display: block; position: relative; width: .8em; height: .45em; pointer-events: none;
+  border-block: 2px solid; color: var(--soft); font-size: 16px;
+}
+.field-mark[data-different] { color: var(--not); }
+.field-mark[data-different]::after {
+  content: ""; position: absolute; top: 50%; left: 50%; height: 1em;
+  border-left: 2px solid; transform: translate(-50%, -50%) rotate(30deg);
+}
+#verdict { min-height: 128px; padding-block: 6px 20px; }
+#verdict strong { display: block; font-size: clamp(28px, 2.45vw, 42px); font-weight: 850; line-height: 1.05; letter-spacing: -.045em; text-wrap: balance; }
 #verdict[data-different] strong { color: var(--not); }
 #verdict p { font-size: 16px; line-height: 1.4; margin-top: .7em; color: var(--soft); text-wrap: pretty; }
-.ledger dl div { padding: 10px 0; gap: 3px 12px; font-size: 16px; letter-spacing: -.015em; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.ledger dl div { padding: 9px 0; gap: 3px 12px; font-size: 16px; letter-spacing: -.015em; border-top: 1px solid var(--line); flex-wrap: wrap; }
 .ledger dt { margin-right: auto; color: var(--soft); }
 .ledger dd { font-weight: 650; }
 .ledger .different { display: grid; grid-template-columns: 1fr auto; color: var(--not); }
@@ -178,23 +196,22 @@
 @media screen {
   #view-fields {
     width: 100%; min-height: 52px; align-items: center;
-    justify-content: space-between; text-align: left; gap: 6px; flex-wrap: wrap;
+    justify-content: space-between; text-align: left; gap: 3px 6px; flex-wrap: wrap;
     padding: 12px 0; border-block: 1px solid var(--line); margin-top: 16px; letter-spacing: -.02em;
   }
   #view-fields strong { font-size: 17px; font-weight: 700; }
   #view-fields[data-different] strong { color: var(--not); }
   #view-fields span { display: flex; align-items: center; gap: 5px; font-size: 14px; color: var(--soft); }
+  #view-fields small { width: 100%; font-size: 14px; color: var(--soft); }
   #view-fields:hover span { text-decoration: underline; }
 }
 @media screen and (max-width: 885px) {
   #view-fields { display: flex; }
-  #edit-histories { display: flex; font-size: 14px; }
-  .levels.replay-legend { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 13px; padding: 12px 0 0; color: var(--soft); }
+  #edit-histories { display: flex; min-width: 44px; }
+  .levels.replay-legend { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 13px; padding: 8px 0 0; color: var(--soft); }
   .replay-legend i::before { content: "H"; margin-right: .35em; font-weight: 750; color: #fff; }
   .replay-legend i:nth-child(2)::before { content: "R"; color: var(--out); }
   .replay-legend i:nth-child(3)::before { content: "N"; color: var(--not); }
-  .replay-position { margin-top: 5px; }
-  #verdict { padding-top: 6px; }
   .bench, .math { grid-template-columns: minmax(0, 1fr); gap: 40px; }
   .editor, .saved, .growth-plot { width: 100%; max-width: 640px; margin-inline: auto; }
   #alternatives { grid-template-columns: repeat(2, 1fr); }
@@ -209,10 +226,23 @@
   .levels i:nth-child(2)::before { content: "R"; color: var(--out); }
   .levels i:nth-child(3)::before { content: "N"; color: var(--not); }
   .trace + .trace .levels { display: none; }
-  .ledger { padding: 28px 20px; }
+  .ledger { padding: 24px 20px; }
+  .replay-position { gap: 0 10px; }
+  #after-step { font-size: 14px; }
+  #lab .field-key { font-size: 13px; }
+  .ledger dl div { padding-block: 8px; }
   #alternatives { gap: 8px; }
   #alternatives button { padding: 12px; }
   #alternatives code { font-size: 14px; }
+}
+@media screen and (max-width: 380px) {
+  .ledger { padding-inline: 16px; }
+  .replay-position { gap: 0 8px; }
+  #verdict strong { font-size: 7.3vw; }
+}
+@media screen and (max-height: 540px) {
+  #saved-heading { scroll-margin-top: 28px; }
+  #replay, .replay-rail, .field-key { margin-top: 6px; }
 }
 @media (forced-colors: active) {
   .steps [data-now], #replay-steps label:has(:checked) { outline: 2px solid Highlight; outline-offset: -2px; }

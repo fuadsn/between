@@ -7,7 +7,7 @@ const papers = { A4: { width: 210, height: 297 }, Letter: { width: 215.9, height
 const margin = 15;
 const px = mm => mm * 96 / 25.4;
 const pages = pdf => pdf.toString("latin1").match(/\/Type\s*\/Page\b/g).length;
-const controls = "nav, select, input, .ring, .onward, .stage, .lab-actions, #view-fields, .length-control button, .chapter-foot, .replay-rail, #edit-histories, .replay-legend";
+const controls = "nav, select, input, .ring, .onward, .stage, .lab-actions, #view-fields, .length-control button, .chapter-foot, .replay-rail, #edit-histories, .replay-legend, .field-key, #advance-replay";
 
 async function open(page, hash) {
   await page.goto(app + hash);
