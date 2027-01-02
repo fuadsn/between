@@ -169,8 +169,10 @@ test("the departure print keeps its minimum, both groups and a link back to the 
   await page.setViewportSize({ width: 705, height: 942 });
   await open(page, hash);
   await expect(page.locator("#compare")).toBeFocused();
+  await page.locator("#pair-math").evaluate(el => { el.open = true; });
   const y = await page.evaluate(() => scrollY);
   await page.emulateMedia({ media: "print" });
+  await expect(page.locator("#pair-math")).toBeHidden();
   await expect(page.locator("#print-compare:visible")).toHaveAttribute("href", site + hash);
   await expect(page.locator(".pair-picks .full-name:visible")).toHaveText(["December 2024", "September 2024"]);
   await expect(page.locator(".departures .measure-copy p:visible")).toHaveText(/Minimum share.*first rated Helpful/);
@@ -194,8 +196,28 @@ test("the departure print keeps its minimum, both groups and a link back to the 
     }
   }
   await expect(page.locator("#view-departures")).toBeChecked();
+  await expect(page.locator("#calculations")).toBeVisible();
   await expect(page.locator(".departure-value svg:visible")).toHaveCount(2);
   await expect(page).toHaveURL(app + hash);
+});
+
+test("the departure comparison has room for another line of text on Letter paper", async ({ page }) => {
+  const { width, height } = papers.Letter;
+  await page.setViewportSize({ width: Math.round(px(width)), height: Math.round(px(height)) });
+  await open(page, "#data/2024-09/latest/30");
+  await open(page, "#compare/2024-09/2025-09/departures");
+  await expect(page.locator("#view-departures")).toBeChecked();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("#print-compare")).toHaveAttribute("href", /departures$/);
+  // Chromium on Linux wrapped a line that fit on macOS. Allow another
+  // 2 mm per side and reserve space for at least one extra line.
+  const available = px(width - 2 * (margin + 2));
+  await page.evaluate(w => { document.body.style.width = `${w}px`; }, available);
+  const data = page.locator("#data");
+  expect((await data.boundingBox()).height).toBeLessThan(px(height - 2 * margin) - 24);
+  expect(await data.evaluate(el => el.scrollWidth)).toBeLessThanOrEqual(available + 1);
+  await expect(data.locator("#data-heading")).toHaveText("December 2024: 44.8% returned.");
+  await expect(data.locator("#print-data")).toHaveAttribute("href", /latest\/30$/);
 });
 
 test("the open experiment prints the chosen field, counts, example and exact link", async ({ page, browserName }) => {

@@ -34,7 +34,9 @@ async function exercise(page) {
   await page.locator("#view-returns").press("ArrowRight");
   await expect(page.locator("#view-departures")).toBeInViewport({ ratio: .99 });
   await expect(page.locator(".outcomes tr.n td")).toHaveText(["1,343", "3,354"]);
-  const overflow = await page.locator(".departures, .twins, .departure-value, .outcomes td, .outcomes th")
+  await page.locator("#pair-math summary").press("Enter");
+  await expect(page.locator("#calculations")).toBeVisible();
+  const overflow = await page.locator(".departures, .twins, .departure-value, .outcomes td, .outcomes th, #calculations, .calculation, .calculation dl")
     .evaluateAll(nodes => nodes.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className || el.tagName));
   expect(overflow).toEqual([]);
   await page.locator("#view-departures").press("ArrowLeft");

@@ -69,7 +69,7 @@
     .sum b { display: inline; font-size: 27pt; vertical-align: middle; }
 
     .chapter { padding: 0; break-before: page; }
-    .chapter h2, #data-heading, #lab-heading { font-size: 32pt; line-height: 1; }
+    .chapter h2, #lab-heading { font-size: 32pt; line-height: 1; }
     .chapter-head, .months .chapter-head { margin: 0 0 5mm; }
     .chapter-head .prose, .bench, .math { grid-template-columns: 1fr 1fr; gap: 7mm; }
     .chapter-head .prose { margin-top: 4mm; max-width: none; }
@@ -77,13 +77,19 @@
     .prose :is(b, strong), #funnel b, .month-label, .axis .selected,
     .ledger dl div, .math h3, #month-table th { color: inherit; }
     .months { display: block; }
+    /* Keep the longer departure breakdown on the chart page, with room
+       for different font metrics and line breaks on US Letter. */
+    #data-heading { font-size: 29pt; }
+    #data-heading br { display: none; }
+    .months .chapter-head { margin-bottom: 3mm; }
+    .months .chapter-head .prose { margin-top: 3mm; font-size: 10.5pt; }
     .peak-label { font-size: 10pt; margin-bottom: 1mm; }
     .caution { margin: 0; font-size: 10pt; }
     .calendar { flex-direction: row; padding: 2.5mm 0; margin-top: 3mm; }
     .month-label { min-width: 0; min-height: 0; font-size: 15pt; white-space: nowrap; }
     #funnel { gap: 2mm; font-size: 10pt; text-align: right; }
     #funnel b { display: inline; font-size: inherit; }
-    .chart, .chart[data-clock] { --mark: var(--back); grid: auto / minmax(0, 1fr); gap: 3.5mm; margin: 4mm 0; }
+    .chart, .chart[data-clock] { --mark: var(--back); grid: auto / minmax(0, 1fr); gap: 2.5mm; margin: 3mm 0; }
     .result { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 7mm; }
     #chart-rate { grid-row: 1 / 3; font-size: 52pt; }
     .fraction { margin: 0; font-size: 14pt; }
@@ -96,7 +102,7 @@
     .figure { grid-area: auto; }
     .plot { height: 40mm; border-color: currentColor; }
     .scale span::after { border-color: #ddd; }
-    .below-chart { margin-top: 3mm; font-size: 10pt; gap: 2mm 6mm; }
+    .below-chart { margin-top: 2mm; font-size: 10pt; gap: 1.5mm 5mm; }
     .day-actions, #day-mode { display: none; }
     .day-picker { margin: 0; }
     #day-result { font-size: 11pt; }
@@ -119,7 +125,7 @@
     #month-pair { margin: 1.5mm 0; }
     .measure { padding: 1mm 0; border-top: 1px solid var(--line); }
     .measure-return .slope { margin: 0; }
-    #compare-views, .departure-value svg, .outcomes thead, .outcome-note, .outcomes td::before, .measure-copy .width-note { display: none; }
+    #compare-views, #pair-math, .departure-value svg, .outcomes thead, .outcome-note, .outcomes td::before, .measure-copy .width-note { display: none; }
     .departures .measure-copy p:not(.width-note) { display: block; margin: 0; }
     .twins { text-align: right; gap: 4mm; }
     .departure-value { text-align: right; font-size: 9.5pt; }
@@ -141,6 +147,7 @@
 
     .bench { align-items: start; padding: 4mm 0 7mm; }
     .print-link:not(:empty) { display: block; width: fit-content; margin-bottom: 4mm; font: 500 10pt var(--mono); }
+    #print-data:not(:empty) { margin-bottom: 3mm; }
     #print-compare:not(:empty) { margin: 1.5mm 0 0; }
     @media (scripting: none) {
       #compare { margin-block: 1.5em; }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import cohort from "../data/cohort.json" with { type: "json" };
-import { bands, compareDepartures, compareMonths, departureFigure, monthFigure, monthName } from "../src/months.js";
+import { bands, compareDepartures, compareMonths, comparisonView, monthName } from "../src/months.js";
 
 const { months } = cohort;
 const row = month => months.find(m => m.month === month);
@@ -26,6 +26,18 @@ test("a shared display value need not be an exact tie", () => {
   assert.equal(compareMonths(sep, { ...sep, month: "2024-12" }).end.gap, "Equal shares");
 });
 
+function expectCalculation(text, measures) {
+  const expected = measures.flatMap(({ left, right }) => {
+    const shares = [left, right].map(d => `${(100 * d.n / d.total).toFixed(4)}%`);
+    assert.notEqual(...shares); // Even when the chart shows the same tenth.
+    const numerator = Math.abs(left.n * right.total - right.n * left.total);
+    const gap = 100 * numerator / (left.total * right.total);
+    assert.ok(text.indexOf(left.month) >= 0 && text.indexOf(left.month) < text.indexOf(right.month));
+    return [...shares, gap.toFixed(4)];
+  });
+  assert.deepEqual([...text.matchAll(/<b>([^<]+)<\/b>/g)].map(m => m[1]), expected);
+}
+
 test("the departure bound counts notes once, including returns and both other final statuses", () => {
   const { left, right, gap } = compareDepartures(sep, dec);
   assert.deepEqual([left.out, left.back, left.same], [2022, 1332, 5013]);
@@ -43,7 +55,8 @@ test("each base partitions all first Helpful notes, and the gap compares unround
   for (const a of months) for (const b of months) {
     if (a.month === b.month) continue;
     const { left, right, difference, gap } = compareDepartures(a, b);
-    const figure = departureFigure(a, b);
+    const { chart: figure, math } = comparisonView(a, b, "departures");
+    expectCalculation(math, [{ left, right }]);
     assert.doesNotMatch(figure, /NaN|undefined|Infinity/);
     const bound = m => m.firstHelpful - (m.bothHelpful - m.laterChange);
     const exact = 100 * Math.abs(bound(a) * b.firstHelpful - bound(b) * a.firstHelpful) / (a.firstHelpful * b.firstHelpful);
@@ -79,7 +92,8 @@ test("every pair uses exact fractions, and both slopes stay within their labeled
   for (const a of months) for (const b of months) {
     if (a.month === b.month) continue;
     const pair = compareMonths(a, b);
-    const figure = monthFigure(a, b);
+    const { chart: figure, math } = comparisonView(a, b, "returns");
+    expectCalculation(math, [pair.end, pair.return]);
     assert.doesNotMatch(figure, /NaN|undefined|Infinity/);
     const lines = [...figure.matchAll(/y1="([\d.]+)%" y2="([\d.]+)%"/g)];
     assert.equal(lines.length, 2);

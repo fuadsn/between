@@ -1,5 +1,5 @@
 import cohort from "../data/cohort.json" with { type: "json" };
-import { departureFigure, monthFigure, monthName } from "./months.js";
+import { comparisonView, monthName } from "./months.js";
 import { writeLink } from "./link.js";
 
 const { months } = cohort;
@@ -16,7 +16,6 @@ export function bindCompare(edited) {
   }
 
   function set(left, right, view = "returns") {
-    const departures = view === "departures";
     get(`view-${view}`).checked = true;
     rows = [left, right].map(key => months.find(row => row.month === key));
     selectors.forEach((select, i) => {
@@ -27,9 +26,11 @@ export function bindCompare(edited) {
       select.parentElement.querySelector(".short-name").textContent = monthName(month, "short");
       const link = get(i ? "right-days" : "left-days");
       link.href = writeLink({ section: "data", month });
-      link.textContent = `${monthName(month, "short")}${departures ? " returns" : ""} by day`;
+      link.querySelector("b").textContent = monthName(month, "short");
     });
-    get("month-pair").innerHTML = departures ? departureFigure(...rows) : monthFigure(...rows);
+    const { chart, math } = comparisonView(...rows, view);
+    get("month-pair").innerHTML = chart;
+    get("calculations").innerHTML = math;
   }
 
   function change(left, right) {

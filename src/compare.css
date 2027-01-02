@@ -4,8 +4,8 @@
   --key: max(30%, 280px);
   --side: 26%;
   --half: clamp(190px, 16vw, 280px);
-  margin-top: clamp(50px, 6vw, 96px);
-  scroll-margin-top: clamp(28px, 6svh, 90px);
+  margin-top: clamp(40px, 5vw, 84px);
+  scroll-margin-top: clamp(24px, 4svh, 56px);
 }
 #compare-heading { font-size: clamp(40px, 3.86vw, 68px); letter-spacing: -.048em; text-wrap: balance; }
 #compare-month { color: #fff; }
@@ -17,13 +17,18 @@
 }
 .pair-picks .month-label:last-child { justify-self: end; }
 .pair-picks .short-name { display: none; }
-#compare-views { display: flex; align-items: center; width: fit-content; gap: 1.5em; margin-top: 10px; }
+#compare-views { display: flex; align-items: center; width: fit-content; gap: clamp(18px, 2vw, 32px); margin-top: 10px; }
 #compare-views label {
   position: relative; display: flex; align-items: center; min-height: 44px;
   font-size: clamp(16px, 1.28vw, 21px); letter-spacing: -.025em; font-weight: 600; color: var(--soft);
 }
 #compare-views input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+#compare-views span { display: flex; align-items: center; gap: .54em; }
+#compare-views svg { width: 1.28em; height: 1.1em; overflow: visible; }
+#compare-views circle { fill: currentColor; }
 #compare-views label:hover, #compare-views :checked + span { color: #fff; }
+#view-returns:checked + span svg { color: var(--back); }
+#view-departures:checked + span svg { color: var(--out); }
 #compare-views :checked + span { text-decoration: underline 2px; text-underline-offset: .52em; }
 #compare-views label:has(:focus-visible) { outline: 3px solid var(--out); outline-offset: 4px; }
 @media screen and (min-width: 961px) {
@@ -37,7 +42,7 @@
     & > * { justify-self: center; }
   }
 }
-#month-pair { margin: clamp(24px, 3vw, 56px) 0; }
+#month-pair { margin: clamp(18px, 2.5vw, 44px) 0 clamp(32px, 3.5vw, 60px); }
 .measure-copy { font-size: clamp(16px, 1.28vw, 21px); letter-spacing: -.02em; color: var(--soft); }
 .measure-copy h4 { color: #fff; font-size: 1.54em; letter-spacing: -.042em; line-height: 1.12; font-weight: 720; }
 .measure-copy p { margin-top: .35em; text-wrap: pretty; }
@@ -72,9 +77,32 @@
 .pair-value:last-child::before { left: 0; right: auto; transform: translate(-50%, -50%); }
 .pair-value strong { font-size: clamp(38px, 4.25vw, 78px); letter-spacing: -.06em; line-height: 1; font-weight: 800; }
 .pair-value span:last-child { color: var(--soft); }
-.pair-note { font-size: 15px; color: var(--faint); text-wrap: pretty; max-width: 54em; line-height: 1.5; }
-.pair-actions { margin-top: 24px; }
-.pair-actions a::after { content: "↗"; }
+.pair-note { font-size: 15px; color: var(--faint); text-wrap: pretty; max-width: 56em; line-height: 1.5; }
+.chapter-foot.pair-actions { margin-top: 20px; gap: 0 clamp(18px, 2.25vw, 34px); }
+.pair-actions #save-months { margin-right: auto; }
+.pair-actions b { color: #fff; font-weight: 650; }
+
+#pair-math > p { color: var(--soft); max-width: 48em; text-wrap: pretty; }
+#calculations {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(23em, 100%), 1fr));
+  gap: 1.75em 6%; margin: 1.4em 0 2em; font-size: clamp(15px, 1.2vw, 19px);
+}
+.calculation { container: arithmetic / inline-size; max-width: 40em; }
+.calculation[data-measure=returns] { --ink: var(--back); }
+.calculation[data-measure=departures] { --ink: var(--out); }
+.calculation :is(h4, b) { color: var(--ink, #fff); }
+.calculation h4 { font-size: 1.2em; margin-bottom: .45em; letter-spacing: -.03em; }
+.calculation dl { font-variant-numeric: tabular-nums; letter-spacing: -.018em; }
+.calculation dl > div, .calculation dd { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .2em 1em; }
+.calculation dl > div { padding-block: .55em; border-top: 1px solid var(--line); }
+.calculation dd { min-width: 58%; }
+.calculation dd span { color: var(--soft); }
+.calculation dl > div:last-child { border-color: var(--faint); }
+.calculation dl > div:last-child dd { justify-content: end; gap: .3em; }
+@container arithmetic (width < 27em) {
+  .calculation dd { width: 100%; }
+  .calculation dl > div:last-child dd { justify-content: start; }
+}
 
 /* The base of each drawing is 100% of the notes first rated Helpful.
    The table below gives the three counts in the same order. */
@@ -156,6 +184,9 @@
   .outcomes col:first-child { width: 47%; }
   .outcomes :is(td,th):nth-child(2), .outcomes :is(td,th):last-child { padding-inline: 0; text-align: right; }
 }
+@media screen and (max-width: 860px) and (scripting: enabled) {
+  .chapter-foot.pair-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
+}
 @media screen and (max-width: 620px) {
   #compare { --side: 34%; --half: 120px; }
   .pair-picks { gap: 6px; margin-top: 18px; }
@@ -168,9 +199,11 @@
   .pair-value strong { font-size: clamp(26px, 7.7vw, 42px); }
   .pair-value::before { width: .72em; height: .72em; }
   #month-pair { margin-bottom: 38px; }
-  .pair-actions { gap: 0 18px; }
+  .pair-actions a b { display: block; }
+  .pair-actions a { align-items: baseline; line-height: 1.4; }
+  .pair-actions a svg { align-self: center; }
   .pair-note { font-size: 14px; }
-  #compare-views { gap: 1.25em; }
+  #compare-views { gap: 1.5em; }
   .twins { margin-top: 18px; }
   .departure-value { font-size: clamp(13px, 3.6vw, 16px); }
   .departure-value strong { font-size: 10.5vw; }

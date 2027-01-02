@@ -49,6 +49,32 @@ export function compareDepartures(a, b) {
   }), "Left at least once", "Minimum share of all notes first rated Helpful");
 }
 
+// Show the fractions behind the chart. Four places distinguish even the
+// closest pair in this export. The gap still uses the original fractions.
+function calculation({ heading, left, right, difference }, kind) {
+  function share({ month, n, total, rate }) {
+    return `<div><dt>${month}</dt><dd><span>${number(n)} ÷ ${number(total)}</span> <b>${(100 * rate).toFixed(4)}%</b></dd></div>`;
+  }
+  const gap = difference.toFixed(4);
+  return `<div class="calculation" data-measure="${kind}">
+    <h4>${heading}</h4>
+    <dl>${share(left)}${share(right)}
+      <div><dt>Difference</dt><dd><b>${gap}</b> percentage ${gap === "1.0000" ? "point" : "points"}</dd></div>
+    </dl>
+  </div>`;
+}
+
+// Keep the drawing and its workings on the same readings, including in the
+// script-free edition that shows both questions at once.
+export function comparisonView(a, b, view) {
+  if (view === "departures") {
+    const measure = compareDepartures(a, b);
+    return { chart: departureFigure(a, b, measure), math: calculation(measure, "departures") };
+  }
+  const pair = compareMonths(a, b);
+  return { chart: monthFigure(pair), math: calculation(pair.end, "end") + calculation(pair.return, "returns") };
+}
+
 // The same column order drives the plain HTML and the interactive table.
 // Sort on the underlying ratios, even when the displayed tenths coincide.
 export const columns = [
@@ -73,8 +99,7 @@ function measureCopy({ heading, group, gap }, hint = "") {
 }
 
 /** Only formatted dates and numbers from the embedded aggregates enter this markup. */
-export function monthFigure(a, b) {
-  const pair = compareMonths(a, b);
+function monthFigure(pair) {
   function measure(key) {
     const { left, right } = pair[key];
     // Both lines use one scale from 0% to 100%. The top half holds the
@@ -126,8 +151,7 @@ function fan(d) {
   </div>`;
 }
 
-export function departureFigure(a, b) {
-  const measure = compareDepartures(a, b);
+function departureFigure(a, b, measure) {
   const { left, right } = measure;
   const row = (key, label) => `<tr class="${key}"><th scope="row">${label}</th>
     <td>${number(left[key])}</td><td>${number(right[key])}</td></tr>`;

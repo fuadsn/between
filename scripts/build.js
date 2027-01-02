@@ -5,7 +5,7 @@ import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import cohort from "../data/cohort.json" with { type: "json" };
 import { layOut } from "../src/threads.js";
-import { columns, departureFigure, monthFigure, monthName, number, percent } from "../src/months.js";
+import { columns, comparisonView, monthName, number, percent } from "../src/months.js";
 import { experiment, variants } from "../src/fields.js";
 import { status } from "../src/comparison.js";
 
@@ -92,6 +92,8 @@ const policy = [
 
 const { table, readings } = monthlyData(cohort);
 const example = ["2024-09", "2024-12"].map(key => cohort.months.find(m => m.month === key));
+const returns = comparisonView(...example, "returns");
+const departures = comparisonView(...example, "departures");
 
 // Keep the six hypothetical record formats separate from observed counts.
 // The plain edition lists every result. The live edition recomputes each one
@@ -112,7 +114,8 @@ const values = {
   lab: lab.replace("{{extra-table}}", plain).replace("{{extra-choices}}", choices)
     .replace("{{extra-plots}}", plots),
   data: data.replace("{{table}}", table).replace("{{readings}}", readings)
-    .replace("{{pair}}", monthFigure(...example)).replace("{{departures}}", departureFigure(...example)),
+    .replace("{{pair}}", returns.chart).replace("{{departures}}", departures.chart)
+    .replace("{{calculations}}", returns.math + departures.math),
   method: method.replace("{{licenses}}", () => licenses),
 };
 const html = template.replace(/\{\{(\w+)}}/g, (_, field) => {
