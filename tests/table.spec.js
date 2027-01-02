@@ -49,6 +49,68 @@ test("all eight headings sort both ways without rounding, changing the chart or 
   await expect(page.locator("#day-result")).toContainText("December 4 · 160 of 265 changed later 60.4%");
 });
 
+async function expectVisibleRow(link) {
+  await expect(link).toBeFocused();
+  await expect(link).toBeInViewport({ ratio: .99 });
+  await expect.poll(() => link.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    const head = el.closest("table").tHead.rows[0].cells[0].getBoundingClientRect();
+    return r.top >= head.bottom - 1 && r.height >= 44 &&
+      document.elementFromPoint(r.left + 6, r.top + 6) === el;
+  })).toBe(true);
+}
+
+test("a month opens its daily series and can be found again in the same sorted table", async ({ page }) => {
+  const original = `${site}#data/2025-09/score/28`;
+  await page.goto(original);
+  const locate = page.locator("#locate-month");
+  const table = page.locator("#month-table");
+  const current = table.locator("a[aria-current=true]");
+  await expect(locate).toHaveAccessibleName("Find in table: September 2025");
+  await locate.press("Enter");
+  await expectVisibleRow(current);
+  await expect(current).toHaveText("Sep 2025");
+  await expect(page).toHaveURL(original);
+  await table.locator("thead button").nth(1).press("Enter");
+  const sorted = [...months].sort((a, b) => b.laterChange / b.bothHelpful - a.laterChange / a.bothHelpful);
+  expect(await table.locator("tbody a").evaluateAll(links => links.map(link => link.hash)))
+    .toEqual(sorted.map(m => `#data/${m.month}`));
+  await table.getByRole("link", { name: "Dec 2024 returns by day" }).press("Enter");
+  await expect(page.locator("#calendar")).toBeFocused();
+  await expect(page).toHaveURL(site + "#data/2024-12");
+  await expect(page.locator("#clock-change")).toBeChecked();
+  await expect(page.locator("#day")).toHaveValue("1");
+  await locate.click();
+  await expectVisibleRow(current);
+  await expect(current).toHaveText("Dec 2024");
+  await expect(table.locator("[aria-sort=descending]")).toHaveText("Return %");
+  await page.goBack();
+  await expect(page.locator("#calendar")).toBeFocused();
+  await expect(page).toHaveURL(original);
+  await expect(current).toHaveText("Sep 2025");
+  await expect(page.locator("#day")).toHaveValue("28");
+  await expect(page.locator("#clock-score")).toBeChecked();
+});
+
+test("a keyboard can pass the pinned headings, move both ways and leave the table", async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.goto(site + "#data/2026-11");
+  await page.locator("#locate-month").press("Enter");
+  const links = page.locator("#month-table tbody a");
+  await expectVisibleRow(links.last());
+  const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
+  for (let i = months.length - 2; i >= 0; i--) {
+    await page.keyboard.press("Shift+" + tab);
+    await expectVisibleRow(links.nth(i));
+  }
+  await page.keyboard.press(tab);
+  await expectVisibleRow(links.nth(1));
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#all-months summary")).toBeFocused();
+  await expect(links.first()).toBeHidden();
+  await expect(page).toHaveURL(site + "#data/2026-11");
+});
+
 test("on a phone, Tab and Shift+Tab clear the pinned month, even after scrolling the table", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto(site);
@@ -113,5 +175,10 @@ test.describe("touch", () => {
     await expect(table.locator("tbody th").first()).toHaveText("Oct 2026");
     await headings.first().tap();
     await expect(table.locator("tbody th")).toHaveText(months.map(label));
+    await table.locator("tbody a").first().tap();
+    await expect(page.locator("#calendar")).toBeFocused();
+    await expect(page.locator("#month")).toHaveValue("2024-08");
+    await page.locator("#locate-month").tap();
+    await expectVisibleRow(table.locator("tbody a").first());
   });
 });

@@ -14,6 +14,8 @@ async function expectChart(page, row, current = row.laterChange) {
   await expect(page.locator('select#month')).toHaveValue(row.month);
   await expect(page.locator('#chart-current')).toHaveText(format(current));
   await expect(page.locator('#chart-total')).toHaveText(format(row.bothHelpful));
+  await expect(page.locator('#funnel b')).toHaveText([row.total, row.firstHelpful, row.bothHelpful].map(format));
+  await expect(page.locator('#month-table [aria-current]')).toHaveAttribute('href', `#data/${row.month}`);
   const labels = await page.locator('.clocks label').evaluateAll(labels => labels.map(l => l.dataset.count));
   expect(labels).toEqual(['0', format(row.laterChange), format(row.bothHelpful)]);
 }
@@ -286,26 +288,44 @@ test('the month overview previews on hover, selects on release and follows the c
 
 test('the peak and month cursor follow the drawn scale while the preview changes', async ({ page }) => {
   const chart = page.locator('#skyline canvas');
-  const peak = page.locator('.arch-peak');
-  const cursor = page.locator('.arch-point');
   const rates = months.map(m => m.laterChange / m.bothHelpful);
   const highest = Math.max(...rates);
   for (const width of [320, 390, 768, 1000, 1280, 1600]) {
     await page.setViewportSize({ width, height: 900 });
     await chart.scrollIntoViewIfNeeded();
     await expect(page.locator('#skyline')).toHaveAttribute('data-ready');
-    const bounds = await chart.boundingBox();
+    // Measure all 28 hit targets in one layout. After resizing a background
+    // WebKit window on macOS, automation can send a negative clientX.
+    // The preceding test exercises native movement and release separately.
+    const { bounds, top, readings } = await chart.evaluate((canvas, count) => {
+      const peak = document.querySelector('.arch-peak');
+      const cursor = document.querySelector('.arch-point');
+      const bounds = canvas.getBoundingClientRect();
+      const top = peak.getBoundingClientRect().toJSON();
+      const clientY = bounds.y + bounds.height * .9;
+      const readings = Array.from({ length: count }, (_, i) => {
+        const clientX = bounds.x + bounds.width * (i + .5) / count;
+        const target = document.elementFromPoint(clientX, clientY);
+        if (target !== canvas) throw Error(`Month ${i + 1} covered by ${target?.nodeName}`);
+        target.dispatchEvent(new PointerEvent('pointermove', {
+          clientX, clientY, isPrimary: true, pointerType: 'mouse', bubbles: true,
+        }));
+        return {
+          text: document.querySelector('#arch-count').textContent,
+          marker: cursor.getBoundingClientRect().toJSON(),
+          peak: peak.getBoundingClientRect().toJSON(),
+        };
+      });
+      return { bounds: bounds.toJSON(), top, readings };
+    }, months.length);
     const center = i => bounds.x + bounds.width * (i + .5) / months.length;
-    const top = await peak.boundingBox();
     expect(Math.abs(top.x - center(rates.indexOf(highest)))).toBeLessThan(1);
     const y = top.y + top.height / 2;
-    for (const i of [0, 1, 4, 12, 23, 27]) {
-      await page.mouse.move(center(i), bounds.y + bounds.height * .9);
-      await expect(page.locator('#arch-count')).toHaveText(`${format(months[i].laterChange)} of ${format(months[i].bothHelpful)}`);
-      const marker = await cursor.boundingBox();
+    for (const [i, { text, marker, peak }] of readings.entries()) {
+      expect(text).toBe(`${format(months[i].laterChange)} of ${format(months[i].bothHelpful)}`);
       expect(Math.abs(marker.x - center(i))).toBeLessThan(1);
       expect(marker.height / (bounds.y + bounds.height - 1 - y)).toBeCloseTo(rates[i] / highest, 2);
-      expect(await peak.boundingBox()).toEqual(top);
+      expect(peak).toEqual(top);
     }
   }
 });

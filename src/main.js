@@ -110,9 +110,9 @@ function revealControl({ target }) {
   requestAnimationFrame(() => {
     if (target !== document.activeElement) return;
     if (target.id === "dot-index") return extra.reveal();
-    // Native Tab scrolling may expose only part of a column, including
-    // behind the sticky month. Use the table's scroll padding on both edges.
-    if (target.matches("#month-table button")) {
+    // Native Tab scrolling may leave a heading behind the pinned month
+    // or a row behind the pinned headings. Honor both scroll offsets.
+    if (target.matches("#month-table :is(button, a)")) {
       target.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
     }
     const dialog = target.closest("dialog");

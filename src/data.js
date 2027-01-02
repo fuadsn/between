@@ -38,7 +38,15 @@ function bindTable() {
   const headers = [...table.tHead.rows[0].cells];
   // Sort a copy of the original order every time. Ties stay chronological
   // and the skyline, month menu, downloads and totals don't move.
-  const rows = months.map((month, i) => ({ month, row: body.rows[i] }));
+  const rows = months.map((month, i) => {
+    const row = body.rows[i];
+    const link = document.createElement("a");
+    link.href = writeLink({ section: "data", month: month.month });
+    link.textContent = row.cells[0].textContent;
+    link.setAttribute("aria-label", `${link.textContent} returns by day`);
+    row.cells[0].replaceChildren(link);
+    return { month, row, link };
+  });
   let active = headers[0];
   active.setAttribute("aria-sort", "ascending");
   headers.forEach((header, i) => {
@@ -65,6 +73,27 @@ function bindTable() {
     };
   });
   get("sort-hint").hidden = false;
+  const details = get("all-months");
+  const locate = get("locate-month");
+  let selected;
+  locate.onclick = () => {
+    details.open = true;
+    selected.focus({ preventScroll: true });
+    selected.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+  };
+  // A keyboard reader can leave the table without tabbing through 28 months.
+  box.setAttribute("aria-description", "Press Escape to close the table.");
+  box.onkeydown = event => {
+    if (event.key !== "Escape") return;
+    details.open = false;
+    details.querySelector("summary").focus();
+  };
+  return index => {
+    selected?.removeAttribute("aria-current");
+    selected = rows[index].link;
+    selected.setAttribute("aria-current", "true");
+    locate.setAttribute("aria-label", `Find in table: ${monthName(months[index].month)}`);
+  };
 }
 
 function plot(canvas, days, clock, selection, printing = paper.matches) {
@@ -166,8 +195,9 @@ export function bindData(edited) {
     const compare = get("compare-month");
     const right = key === "2024-09" ? "2024-12" : "2024-09";
     compare.href = writeLink({ section: "compare", left: key, right });
-    compare.querySelector("span").textContent = `Compare with ${monthName(right, "short")}`;
+    compare.querySelector("span span").textContent = `with ${monthName(right, "short")}`;
     skyline?.select(key);
+    markRow(index);
     const [total, first, both] = get("funnel").querySelectorAll("b");
     total.textContent = number(current.total);
     first.textContent = number(current.firstHelpful);
@@ -306,7 +336,7 @@ export function bindData(edited) {
   }
   get("download").onclick = downloadMonths;
   get("download-days").onclick = downloadDays;
-  bindTable();
+  const markRow = bindTable();
   set("2024-09");
   new ResizeObserver(updateDay).observe(canvas);
   forcedColors.addEventListener("change", updateDay);

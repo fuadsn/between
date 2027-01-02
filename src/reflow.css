@@ -41,6 +41,7 @@
     .arch-peak::before { width: 100%; }
     .arch-reading { display: grid; }
     .arch-summary { align-items: start; gap: 1em; }
+    .caution { flex-direction: column; }
     .chapter-head .prose, .chart { grid-template-columns: minmax(0, 1fr); gap: 24px; }
     .chapter-head .prose, .ledger, .calendar, .chart { overflow-wrap: anywhere; }
     .story h2, #data-heading, #lab-heading { font-size: min(4rem, 10vw); overflow-wrap: anywhere; }

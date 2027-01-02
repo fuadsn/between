@@ -26,7 +26,10 @@
           <a id="arch-days" class="inline-link" href="#data/2024-09">View by day <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
         </div>
       </div>
-      <p class="caution" id="arch-note"><span>Pick a month. A taller arch means a higher return share. </span>Across all 28 months, <b>34,385 of 202,709 (17.0%)</b> notes with Helpful at both ends show a later change. Newer notes had less time to change. The file can’t tell us why the rates differ.</p>
+      <div class="caution">
+        <p id="arch-note"><span>Pick a month. A taller arch means a higher return share. </span>Across all 28 months, <b>34,385 of 202,709 (17.0%)</b> notes with Helpful at both ends show a later change. Newer notes had less time to change. The file can’t tell us why the rates differ.</p>
+        <button class="inline-link" type="button" data-method aria-haspopup="dialog">Check the source <svg aria-hidden="true"><use href="#plus"/></svg></button>
+      </div>
     </div>
     <div class="calendar" id="calendar" role="group" aria-labelledby="month-label" aria-describedby="funnel" tabindex="-1">
       <div class="date-control">
@@ -86,12 +89,12 @@
     </div>
     <a class="print-link" id="print-data" href="#data"></a>
     <div class="chapter-foot chart-actions">
-      <a class="inline-link" id="compare-month" href="#compare/2024-09/2024-12"><span>Compare with Dec 2024</span> <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
+      <a class="inline-link" id="compare-month" href="#compare/2024-09/2024-12"><span>Compare <span>with Dec 2024</span></span> <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
+      <button class="inline-link" type="button" id="locate-month" aria-controls="all-months">Find in table <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></button>
       <button class="inline-link" type="button" data-share="data"><svg aria-hidden="true"><use href="#copy"/></svg><span aria-live="polite">Copy chart link</span></button>
       <button class="inline-link" type="button" id="save-day" aria-description="Save the selected month, clock and day as an image."><svg aria-hidden="true"><use href="#download-icon"/></svg><span aria-live="polite">Chart PNG</span></button>
       <button class="inline-link" type="button" id="download" aria-description="Download counts for all 28 months."><svg aria-hidden="true"><use href="#download-icon"/></svg>Monthly CSV</button>
       <button class="inline-link" type="button" id="download-days" aria-description="Download counts for all 852 days."><svg aria-hidden="true"><use href="#download-icon"/></svg>Daily CSV</button>
-      <button class="inline-link" type="button" data-method aria-haspopup="dialog">Check the source <svg aria-hidden="true"><use href="#plus"/></svg></button>
     </div>
     <section id="compare" aria-labelledby="compare-heading" tabindex="-1">
       <noscript><span id="compare/2024-09/2024-12"></span></noscript>
@@ -135,10 +138,10 @@
       <summary>Read all 28 months as a table</summary>
       <div class="table-body">
         <div class="rate-key" id="rate-key">
-          <p><b>Returned</b> Of 202,709 notes with Helpful at both ends, 34,385 (17.0%) have a later change. Under X’s rules, that implies a return.</p>
-          <p><b>Left at least once</b> Of 250,362 notes first rated Helpful, at least 82,038 (32.8%) left. This includes the returns and 47,653 that ended elsewhere.</p>
+          <p><b>Inferred returns</b> Of 202,709 notes with Helpful at both ends, 34,385 (17.0%) show a later change.</p>
+          <p><b>Left at least once</b> Of 250,362 notes first rated Helpful, at least 82,038 (32.8%) left. This includes 47,653 that ended elsewhere.</p>
         </div>
-        <p class="table-hint">Month written (UTC) · 30 Dec 2026 export. <span id="sort-hint" hidden>Select a heading to sort by unrounded values.</span> <span class="scroll-hint">Scroll right for more columns.</span></p>
+        <p class="table-hint">Month written (UTC) · 30 Dec 2026 export. <span id="sort-hint" hidden>Headings sort by unrounded values. Months open daily charts.</span> <span class="scroll-hint">Scroll right for more columns.</span></p>
         <p id="table-order" class="visually-hidden" role="status"></p>
         <div class="table-box" role="region" aria-label="Counts by creation month" tabindex="0">
           <table id="month-table" aria-describedby="rate-key">

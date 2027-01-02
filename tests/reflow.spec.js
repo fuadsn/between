@@ -25,6 +25,9 @@ async function exercise(page) {
   }
   await page.keyboard.press("Enter");
   await expect(table.locator("tbody th").first()).toHaveText("Oct 2026");
+  await page.locator("#locate-month").press("Enter");
+  await expect(table.locator("a[aria-current]")).toBeFocused();
+  await expect(table.locator("a[aria-current]")).toBeInViewport({ ratio: .99 });
   await page.goto(app + "#compare/2024-09/2025-09");
   await page.locator("#swap-months").click();
   await expect(page.locator("#left-month")).toHaveValue("2025-09");

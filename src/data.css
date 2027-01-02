@@ -41,7 +41,10 @@
 .peek { color: #fff; font-size: 1.35em; font-weight: 650; letter-spacing: -.04em; }
 .peek b { color: var(--back); margin-left: .3em; font-weight: 750; }
 #arch-days:hover { text-decoration: underline; text-underline-offset: .2em; }
-.caution { max-width: 72em; margin-top: 1em; font-size: 14px; line-height: 1.5; color: var(--faint); text-wrap: pretty; }
+.caution { display: flex; gap: 6px 5%; align-items: start; justify-content: space-between; margin-top: 1em; font-size: 14px; line-height: 1.5; color: var(--faint); text-wrap: pretty; }
+#arch-note { max-width: 72em; }
+.caution button { flex: none; color: var(--soft); }
+.caution button:hover { color: #fff; }
 .caution b { color: var(--soft); font-weight: 550; }
 
 .calendar, .date-control, .chart-legend, .below-chart, .axis { display: flex; align-items: center; }
@@ -163,7 +166,7 @@
 .chart-legend span + span::before { width: 10px; height: 5px; background: #5e6c92; }
 .utc { font-size: 14px; color: var(--faint); }
 .chapter-foot.chart-actions { gap: 0 clamp(18px, 2.2vw, 40px); }
-.chart-actions #compare-month { margin-right: auto; }
+.chart-actions #locate-month { margin-right: auto; color: #fff; }
 
 #all-months { border-bottom: 1px solid var(--line); font-size: clamp(.875rem, 1.2vw, 1.0625rem); }
 .rate-key { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1em 5%; margin-block: 1em 1.5em; }
@@ -197,8 +200,15 @@
   #month-table thead th { position: sticky; top: 0; z-index: 2; background: #000; }
   #month-table th:first-child { position: sticky; left: 0; background: #000; border-right: 1px solid var(--line); }
   #month-table thead th:first-child { z-index: 3; }
-  #month-table tbody tr:hover :is(th, td) { background-color: var(--lift); }
-  #month-table th:has(button) { padding: 0; }
+  #month-table tbody tr:is(:hover, :focus-within, :has([aria-current])) :is(th, td) { background-color: var(--lift); }
+  #month-table th:has(button, a) { padding: 0; }
+  #month-table a {
+    display: flex; align-items: center; min-height: 44px; padding: .45em .55em;
+    scroll-margin-top: max(48px, 4.25em); outline-offset: -3px;
+    text-decoration: underline 1px var(--faint); text-underline-offset: .22em;
+  }
+  #month-table a[aria-current] { border-left: 3px solid; padding-left: calc(.55em - 3px); }
+  #month-table a:is(:hover, :focus-visible) { text-decoration: underline 2px; }
   #month-table button {
     display: flex; align-items: center; justify-content: flex-end; gap: .35em;
     min-height: max(44px, 3.75em); width: 100%; padding: .45em .55em .45em .35em;
@@ -301,12 +311,12 @@
   .arch-reading { display: grid; grid-template-columns: 1fr; gap: .1em; }
   .arch-summary { padding-block: 16px; }
   #arch-days { align-self: center; }
+  .caution { flex-direction: column; }
   .chapter-foot.chart-actions { grid-template-columns: 1fr 1fr; gap: 0 10px; }
-  .chart-actions :is(#compare-month, [data-method]) { grid-column: 1 / -1; }
-  .chart-actions #compare-month { margin-bottom: 6px; }
   .day-reading { flex-direction: column; }
 }
 @media (max-width: 600px) {
+  #compare-month span span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
   .arches { height: 250px; }
   .arch-peak::after, .arch-point::before { width: 7px; height: 7px; }
   .arch-point::after { width: 6px; height: 6px; }

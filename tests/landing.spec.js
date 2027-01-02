@@ -139,7 +139,7 @@ test.describe("static edition", () => {
       ];
     }));
     await expect(table.locator("tfoot tr > *")).toHaveText(["All", "17.0%", "32.8%", "34,385", "82,038", "202,709", "250,362", "2,379,074"]);
-    await expect(table.locator("button")).toHaveCount(0);
+    await expect(table.locator("button, a")).toHaveCount(0);
     await expect(page.locator("#sort-hint")).toBeHidden();
     await expect(page.locator("#lab")).toContainText("A: HHHRH", { useInnerText: true });
     await expect(page.locator("#lab")).toContainText("B: HRHRH", { useInnerText: true });
