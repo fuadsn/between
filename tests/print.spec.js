@@ -256,6 +256,39 @@ test("the open experiment prints the chosen field, counts, example and exact lin
   await page.emulateMedia({ media: null });
 });
 
+test("a scroll from the shorter page cannot replace the reading position while leaving print", async ({ page }) => {
+  // Chromium sometimes reports screen media to a queued scroll callback a
+  // frame before the print listener runs. Force this order on every engine.
+  await page.addInitScript(() => {
+    const add = MediaQueryList.prototype.addEventListener;
+    MediaQueryList.prototype.addEventListener = function (type, listener, options) {
+      if (type !== "change" || this.media !== "print") return add.call(this, type, listener, options);
+      return add.call(this, type, event => {
+        if (event.matches) return listener.call(this, event);
+        window.dispatchEvent(new Event("scroll"));
+        requestAnimationFrame(() => listener.call(this, event));
+      }, options);
+    };
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "#extra/three/HHHHHHRHH");
+  await expect(page.locator("#extra-heading")).toBeFocused();
+  const settle = () => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  for (const delta of [0, 180]) {
+    await page.evaluate(dy => scrollBy(0, dy), delta);
+    await settle();
+    const y = await page.evaluate(() => scrollY);
+    await page.emulateMedia({ media: "print" });
+    // Paint the preview. Switching media twice in the same frame can
+    // coalesce the two events before either listener ever runs.
+    await settle();
+    await expect(page.locator("#print-extra:visible")).toHaveAttribute("href", /HHHHHHRHH$/);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(y);
+    await page.emulateMedia({ media: null });
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(y, 0);
+  }
+});
+
 test("print preview returns to the focused control without moving the reader", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const settle = () => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));

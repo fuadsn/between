@@ -157,8 +157,11 @@ function printLinks() {
 // page before the media change fires. Remember the last *painted* screen
 // position; Chromium can dispatch that clamp's scroll event upon returning.
 let readingPosition = scrollY;
+let inPrintLayout = false;
 function rememberPosition() {
-  if (!printMedia.matches) readingPosition = scrollY;
+  // On entry, .matches can flip before the change listener. On exit it
+  // can flip back while scrollY still belongs to the shorter print page.
+  if (!inPrintLayout && !printMedia.matches) readingPosition = scrollY;
 }
 window.addEventListener("beforeprint", () => {
   rememberPosition();
@@ -175,6 +178,7 @@ document.addEventListener("focusout", ({ target }) => {
 // Keep this listener separate from the synchronous checks above. Reading
 // .matches during a scroll or blur can suppress change on that query in Chromium.
 matchMedia("print").addEventListener("change", ({ matches }) => {
+  inPrintLayout = matches;
   if (matches) return printLinks();
   if (document.activeElement === document.body) printFocus?.focus({ preventScroll: true });
   printFocus = undefined;
